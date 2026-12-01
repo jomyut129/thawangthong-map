@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>แผนที่ตำบลท่าวังทอง อำเภอเมืองพะเยา</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@geoman-io/leaflet-geoman-free@2.17.0/dist/leaflet-geoman.css">
+<style>
+:root{--ink:#1d2b36;--mute:#5d6e79;--paper:#eef2f3;--panel:#fff;--line:#d3dce0;--rice:#2e7d4f;--river:#17607d;--warn:#a85a00;--bad:#b3261e}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{font:15px/1.55 'IBM Plex Sans Thai',system-ui,sans-serif;color:var(--ink);background:var(--paper);display:flex;flex-direction:column}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:6px;padding:6px 12px}
+button:hover{border-color:var(--river)}
+button.pri{background:var(--river);border-color:var(--river);color:#fff}
+button.bad{color:var(--bad)}
+:focus-visible{outline:3px solid #f0a500;outline-offset:1px}
+input,select,textarea{border:1px solid var(--line);border-radius:6px;padding:6px 8px;width:100%;background:#fff}
+header{display:flex;align-items:center;gap:8px;padding:8px 14px;background:var(--ink);color:#fff;flex-wrap:wrap}
+header h1{font-size:17px;font-weight:600;margin:0 auto 0 0}
+header h1 small{display:block;font-weight:400;font-size:12px;opacity:.75}
+header button{background:transparent;color:#fff;border-color:#ffffff55;padding:4px 10px}
+header button:hover{background:#ffffff1f}
+#banner{background:#fff3d6;color:#6b4a00;padding:6px 14px;font-size:13px;display:none}
+main{flex:1;display:grid;grid-template-columns:400px 1fr;min-height:0}
+#side{background:var(--panel);border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.tabs{display:flex;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;border:0;border-bottom:3px solid transparent;border-radius:0;padding:10px 4px;background:none}
+.tabs button[aria-selected=true]{border-bottom-color:var(--rice);font-weight:600}
+.pane{display:none;padding:14px;overflow:auto;flex:1}
+.pane.on{display:block}
+h2{font-size:18px;margin:0 0 8px}h3{font-size:15px;margin:16px 0 6px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0}
+.kv dt{color:var(--mute)}.kv dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.badge{font-size:12px;padding:1px 7px;border-radius:10px;background:#fff3d6;color:#6b4a00}
+.badge.ok{background:#dff3e6;color:#1b5a37}
+.warn{background:#fff3d6;border-left:4px solid var(--warn);padding:6px 10px;margin:8px 0;font-size:13px}
+.row{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}.row>*{flex:1}
+label{font-size:13px;color:var(--mute);display:block;margin-top:8px}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right}
+th:nth-child(-n+2),td:nth-child(-n+2){text-align:left}
+th{cursor:pointer;position:sticky;top:0;background:#fff}
+tbody tr{cursor:pointer}tbody tr:hover{background:#eaf3f6}
+tfoot td{font-weight:600}
+#mapWrap{position:relative;min-height:0}
+#map{position:absolute;inset:0;background:#dfe7ea}
+.lbl{background:#ffffffd9;border:0;box-shadow:none;font-weight:600;font-size:12px;padding:1px 5px;text-align:center;color:var(--ink)}
+#legend{position:absolute;left:10px;bottom:28px;z-index:500;background:#ffffffee;padding:8px 10px;border-radius:8px;font-size:12px;box-shadow:0 1px 4px #0003}
+#legend i{display:inline-block;width:16px;height:12px;margin-right:6px;vertical-align:-1px;border:1px solid #0002}
+#legend b{display:block;margin-bottom:4px}
+#bar{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:600;background:#fff;border-radius:8px;padding:8px 12px;box-shadow:0 2px 8px #0004;display:none;gap:8px;align-items:center;flex-wrap:wrap}
+#bar.on{display:flex}
+dialog{border:0;border-radius:10px;padding:18px;max-width:min(520px,94vw);width:100%;box-shadow:0 8px 30px #0006}
+dialog::backdrop{background:#0006}
+.chart text{font-size:11px;fill:var(--ink)}
+#printHead,#printFoot,#northArrow{display:none}
+body.present #side,body.present header,body.present #banner{display:none}
+body.present main{grid-template-columns:1fr}
+body.present .lbl{font-size:16px}
+body.present #legend{font-size:16px}
+@media(max-width:820px){main{grid-template-columns:1fr;grid-template-rows:46vh 1fr}#mapWrap{order:-1}#side{border-right:0}}
+@media print{
+ body.printing{display:block;background:#fff;height:auto}
+ body.printing header,body.printing #side,body.printing #banner,body.printing #bar,body.printing .leaflet-control-zoom,body.printing .leaflet-control-attribution{display:none!important}
+ body.printing main{display:block}
+ body.printing #printHead,body.printing #printFoot{display:block}
+ body.printing #mapWrap{width:var(--pw);height:var(--ph);border:1px solid #000;margin:0 auto}
+ body.printing #northArrow{display:block;position:absolute;top:10px;right:12px;z-index:500;font-weight:600;text-align:center}
+ body.printing *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ body.printing #printHead{text-align:center;margin-bottom:6px}
+ body.printing #printHead h1{margin:0;font-size:18pt}
+ body.printing #printFoot{font-size:9pt;margin-top:6px}
+ body.printing #printTable{break-before:page}
+}
+</style>
+</head>
+<body>
+<header>
+ <h1>แผนที่ตำบลท่าวังทอง<small>อำเภอเมืองพะเยา จังหวัดพะเยา</small></h1>
+ <button id="bPresent">โหมดพรีเซ็น</button>
+ <button id="bPrint">พิมพ์แผนที่</button>
+ <button id="bExport">ส่งออกแนวเขต</button>
+ <button id="bLogin">เจ้าหน้าที่เข้าสู่ระบบ</button>
+</header>
+<div id="banner"></div>
+<main>
+ <section id="side">
+  <div class="tabs" role="tablist">
+   <button role="tab" data-t="info" aria-selected="true">ข้อมูล</button>
+   <button role="tab" data-t="find" aria-selected="false">ค้นหาพิกัด</button>
+   <button role="tab" data-t="tbl" aria-selected="false">ตารางและกราฟ</button>
+  </div>
+  <div class="pane on" id="p-info"></div>
+  <div class="pane" id="p-find">
+   <h2>พิกัดนี้อยู่หมู่ไหน</h2>
+   <label for="coord">ละติจูด, ลองจิจูด (เช่น 19.1700, 99.9200)</label>
+   <input id="coord" inputmode="decimal" placeholder="19.1700, 99.9200">
+   <div class="row"><button class="pri" id="bFind">ค้นหา</button><button id="bPick">เลือกจุดบนแผนที่</button></div>
+   <div id="findOut"></div>
+  </div>
+  <div class="pane" id="p-tbl">
+   <label for="metric">แสดงสีและกราฟตาม</label>
+   <select id="metric"></select>
+   <input id="q" placeholder="ค้นหาหมู่บ้าน" style="margin-top:8px" aria-label="ค้นหาหมู่บ้าน">
+   <div id="chart" style="margin:10px 0"></div>
+   <div style="overflow:auto"><table id="tbl"></table></div>
+  </div>
+ </section>
+ <section id="mapWrap">
+  <div id="map"></div>
+  <div id="legend"></div>
+  <div id="northArrow">N<br>▲</div>
+  <div id="bar"><b id="barT"></b><button class="pri" id="bSaveB">บันทึกแนวเขต</button><button id="bRedraw">วาดใหม่</button><button id="bCancelB">ยกเลิก</button></div>
+ </section>
+</main>
+<div id="printHead"><h1>แผนที่ตำบลท่าวังทอง อำเภอเมืองพะเยา จังหวัดพะเยา</h1><div id="printSub"></div></div>
+<div id="printFoot"></div>
+
+<dialog id="dLogin"><h2>เจ้าหน้าที่เข้าสู่ระบบ</h2>
+ <label for="lu">ชื่อผู้ใช้</label><input id="lu" autocomplete="username">
+ <label for="lp">รหัสผ่าน</label><input id="lp" type="password" autocomplete="current-password">
+ <p id="lerr" style="color:var(--bad);margin:6px 0"></p>
+ <div class="row"><button class="pri" id="lgo">เข้าสู่ระบบ</button><button data-close>ปิด</button></div></dialog>
+
+<dialog id="dPrint"><h2>พิมพ์แผนที่</h2>
+ <div class="row"><div><label>ขนาดกระดาษ</label><select id="pSize"><option>A4</option><option>A3</option></select></div>
+ <div><label>แนวกระดาษ</label><select id="pOri"><option value="landscape">แนวนอน</option><option value="portrait">แนวตั้ง</option></select></div></div>
+ <label>เนื้อหา</label><select id="pScope"><option value="all">แผนที่ทั้งตำบล (14 หมู่)</option><option value="sel">เฉพาะหมู่ที่เลือก</option><option value="pin">หมู่ที่เลือกพร้อมหมุดพิกัดที่ค้นหา</option></select>
+ <label><input type="checkbox" id="pTbl" checked style="width:auto"> แนบตารางข้อมูลประชากรต่อท้าย</label>
+ <p class="warn">ต้องต่ออินเทอร์เน็ตตอนพิมพ์เพื่อโหลดภาพแผนที่ จะพิมพ์ออกเครื่องหรือบันทึกเป็น PDF ก็ได้</p>
+ <div class="row"><button class="pri" id="pGo">พิมพ์</button><button data-close>ปิด</button></div></dialog>
+
+<dialog id="dHist"><h2>ประวัติการแก้ไข</h2><div id="histOut" style="max-height:50vh;overflow:auto"></div><div class="row"><button data-close>ปิด</button></div></dialog>
+
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@geoman-io/leaflet-geoman-free@2.17.0/dist/leaflet-geoman.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Turf.js/6.5.0/turf.min.js"></script>
+<script src="seed-data.js"></script>
+<script>
+// ===== ตั้งค่า: วาง URL ของ Web App จาก Apps Script ตรงนี้ (ถ้าเว้นว่าง แอพจะทำงานเป็นโหมดสาธิต) =====
+const CFG={API:"https://script.google.com/macros/s/AKfycbyHjWWAAuTuNf1-Wv-BY6emiBBD8vHLDKJE0O2h4ekjVUBJBM-jv2y9jUIj-xBiEzU/exec"};
+const NEIGH={"เหนือ":"ต.บ้านต๋อม, ต.ดงเจน (อ.ภูกามยาว)","ใต้":"ต.เวียง, ต.แม่ต๋ำ, ต.ดอกคำใต้ (อ.ดอกคำใต้)","ตะวันออก":"ต.สว่างอารมณ์ (อ.ดอกคำใต้)","ตะวันตก":"ต.บ้านต๋อม"};
+const COL=['#e4f2ea','#b8ddc5','#82c298','#43a06b','#1b6a43'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=(n,d=0)=>n==null||n===''||isNaN(n)?'–':Number(n).toLocaleString('th-TH',{maximumFractionDigits:d,minimumFractionDigits:d});
+const tot=v=>(+v.male||0)+(+v.female||0);
+const M={pop:{t:'ประชากร (คน)',f:tot,d:0},hh:{t:'ครัวเรือน',f:v=>+v.households||0,d:0},den:{t:'ความหนาแน่น (คน/ตร.กม.)',f:v=>v.area?tot(v)/v.area:0,d:0},area:{t:'พื้นที่ (ตร.กม.)',f:v=>v.area||0,d:2}};
+const S={v:[],places:[],token:'',user:'',sel:null,metric:'pop',poly:{},pin:null,pick:false,edit:null,editing:false,sort:['moo',1]};
+let map,grp,outline,pinLayer;
+const feat=g=>({type:'Feature',properties:{},geometry:g});
+
+// ===== เชื่อมต่อข้อมูล (กูเกิลชีทผ่าน Apps Script) =====
+const demo={hist:[],id:1};
+async function api(body){
+ if(!CFG.API) return demoApi(body);
+ const r=body?await fetch(CFG.API,{method:'POST',body:JSON.stringify(body)}):await fetch(CFG.API+'?action=data');
+ return r.json();
+}
+function demoApi(b){
+ if(!b) return {villages:JSON.parse(JSON.stringify(window.SEED.villages)),places:[]};
+ if(b.action=='login') return b.user=='demo'&&b.pass=='demo'?{ok:1,token:'demo',user:'demo'}:{error:'โหมดสาธิตใช้ demo / demo'};
+ const v=S.v.find(x=>x.moo==b.moo);
+ if(b.action=='saveVillage'){demo.hist.push({id:demo.id++,time:new Date().toISOString(),user:'demo',moo:b.moo,type:'ข้อมูล',data:JSON.stringify(b.fields)});Object.assign(v,b.fields);return{ok:1}}
+ if(b.action=='saveBoundary'){demo.hist.push({id:demo.id++,time:new Date().toISOString(),user:'demo',moo:b.moo,type:'แนวเขต',data:JSON.stringify(v.boundary)});v.boundary=b.geometry;return{ok:1}}
+ if(b.action=='history') return{history:demo.hist.slice().reverse()};
+ if(b.action=='restore'){const h=demo.hist.find(x=>x.id==b.id);v.boundary=JSON.parse(h.data);return{ok:1}}
+}
+async function load(){
+ try{const d=await api();if(d.error)throw new Error(d.error);S.v=d.villages;S.places=d.places||[]}
+ catch(e){$('banner').style.display='block';$('banner').textContent='โหลดข้อมูลจากกูเกิลชีทไม่สำเร็จ: '+e.message;return}
+ S.v.sort((a,b)=>a.moo-b.moo);
+ S.v.forEach(v=>{v.area=v.boundary?turf.area(feat(v.boundary))/1e6:0});
+ if(!CFG.API){$('banner').style.display='block';$('banner').textContent='โหมดสาธิต: ยังไม่ได้เชื่อมกูเกิลชีท การแก้ไขจะหายเมื่อรีเฟรช (ล็อกอินทดลอง demo / demo)'}
+ drawMap();renderAll();
+}
+
+// ===== แผนที่ =====
+function initMap(){
+ map=L.map('map').setView([19.2,99.93],12);
+ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© ผู้ร่วมจัดทำ OpenStreetMap'}).addTo(map);
+ L.control.scale({imperial:false}).addTo(map);
+ grp=L.featureGroup().addTo(map);
+ map.on('click',e=>{if(S.pick){S.pick=false;$('coord').value=e.latlng.lat.toFixed(6)+', '+e.latlng.lng.toFixed(6);locate(e.latlng.lat,e.latlng.lng)}});
+}
+function breaks(){const a=S.v.map(M[S.metric].f);return[Math.min(...a),Math.max(...a)]}
+function cls(v){const[lo,hi]=breaks();return hi==lo?0:Math.min(4,Math.floor((M[S.metric].f(v)-lo)/(hi-lo)*5))}
+const style=v=>({color:'#26414e',weight:1.5,fillColor:COL[cls(v)],fillOpacity:.72});
+const label=v=>'ม.'+v.moo+(document.body.classList.contains('present')?'<br>'+fmt(M[S.metric].f(v),M[S.metric].d):'');
+function drawMap(){
+ grp.clearLayers();S.poly={};
+ S.v.forEach(v=>{if(!v.boundary)return;
+  const l=L.geoJSON(feat(v.boundary)).getLayers()[0];
+  l.setStyle(style(v));l.on('click',()=>{if(!S.pick&&!S.editing)select(v.moo)});
+  l.bindTooltip(label(v),{permanent:true,direction:'center',className:'lbl'});l.addTo(grp);S.poly[v.moo]=l});
+ try{
+  let u=null;S.v.forEach(v=>{if(!v.boundary)return;const f=turf.buffer(feat(v.boundary),.03,{units:'kilometers'});u=u?turf.union(u,f):f});
+  let o=turf.buffer(u,-.03,{units:'kilometers'})||u;
+  if(o.geometry.type=='MultiPolygon'){o=o.geometry.coordinates.map(c=>turf.polygon(c)).sort((a,b)=>turf.area(b)-turf.area(a))[0]}
+  S.hull=turf.polygon([o.geometry.coordinates[0]]);S.outline=o;
+  if(outline)outline.remove();
+  outline=L.geoJSON(S.hull,{style:{color:'#0b2e3d',weight:4,fill:false,interactive:false}}).addTo(map);
+ }catch(e){console.warn('สร้างเขตตำบลไม่สำเร็จ',e)}
+ if(!S.fitted&&grp.getLayers().length){map.fitBounds(grp.getBounds());S.fitted=1}
+ drawLegend();
+}
+function drawLegend(){
+ const[lo,hi]=breaks(),m=M[S.metric];
+ $('legend').innerHTML='<b>'+m.t+'</b>'+COL.map((c,i)=>'<div><i style="background:'+c+'"></i>'+fmt(lo+(hi-lo)*i/5,m.d)+' – '+fmt(lo+(hi-lo)*(i+1)/5,m.d)+'</div>').join('')+'<div><span style="display:inline-block;width:16px;border-top:4px solid #0b2e3d;margin-right:6px;vertical-align:3px"></span>เขตตำบล</div>';
+}
+function select(moo){
+ S.sel=moo;Object.entries(S.poly).forEach(([k,l])=>l.setStyle(k==moo?{weight:4,color:'#e08a00'}:{weight:1.5,color:'#26414e'}));
+ if(S.poly[moo]){S.poly[moo].bringToFront();map.fitBounds(S.poly[moo].getBounds(),{maxZoom:15,padding:[30,30]})}
+ tab('info');renderInfo();
+}
+
+// ===== แผงข้อมูล =====
+function tab(t){document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t==t));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id=='p-'+t))}
+function renderInfo(){
+ const el=$('p-info'),v=S.v.find(x=>x.moo==S.sel);
+ if(!v){
+  const P=S.v.reduce((a,x)=>a+tot(x),0),Hh=S.v.reduce((a,x)=>a+(+x.households||0),0),A=S.hull?turf.area(S.hull)/1e6:S.v.reduce((a,x)=>a+x.area,0),Mm=S.v.reduce((a,x)=>a+(+x.male||0),0);
+  el.innerHTML=`<h2>ภาพรวมตำบลท่าวังทอง</h2><dl class="kv"><dt>จำนวนหมู่บ้าน</dt><dd>${S.v.length} หมู่</dd><dt>ประชากรรวม</dt><dd>${fmt(P)} คน</dd><dt>ชาย / หญิง</dt><dd>${fmt(Mm)} / ${fmt(P-Mm)}</dd><dt>ครัวเรือน</dt><dd>${fmt(Hh)}</dd><dt>พื้นที่ (จากแนวเขตที่วาด)</dt><dd>${fmt(A,2)} ตร.กม.</dd><dt>ความหนาแน่น</dt><dd>${fmt(A?P/A:0)} คน/ตร.กม.</dd><dt>ปีข้อมูล</dt><dd>พ.ศ. ${esc(S.v[0]?.year||'–')}</dd></dl>
+  <p class="warn">เขตตำบลสร้างจากการรวมแนวเขตทั้ง 14 หมู่ ตัวเลขพื้นที่ทางการในแผนการใช้ที่ดินระบุประมาณ 39 ตร.กม. อาจต่างจากแนวเขตที่วาดเล็กน้อย</p>
+  <h3>ตำบลข้างเคียง (เอกสารทางการ)</h3><dl class="kv">${Object.entries(NEIGH).map(([k,x])=>`<dt>ทิศ${k}</dt><dd>${x}</dd>`).join('')}</dl>
+  <p style="color:var(--mute);font-size:13px">ที่มา: แผนการใช้ที่ดินตำบลท่าวังทอง สถานีพัฒนาที่ดินพะเยา (2566) กดหมู่บ้านบนแผนที่เพื่อดูรายละเอียด</p>`;return}
+ if(S.editing){editForm(v);return}
+ const c=S.poly[v.moo]?S.poly[v.moo].getBounds().getCenter():null,pl=S.places.filter(p=>p.moo==v.moo);
+ el.innerHTML=`<h2>หมู่ ${v.moo} บ้าน${esc(v.name)}</h2>
+ ${v.flag?`<div class="warn">⚠ ${esc(v.flag)}</div>`:''}
+ <dl class="kv"><dt>ประชากรรวม</dt><dd>${fmt(tot(v))} คน</dd><dt>ชาย / หญิง</dt><dd>${fmt(v.male)} / ${fmt(v.female)}</dd><dt>ครัวเรือน</dt><dd>${fmt(v.households)}</dd><dt>พื้นที่</dt><dd>${fmt(v.area,2)} ตร.กม.</dd><dt>ความหนาแน่น</dt><dd>${fmt(v.area?tot(v)/v.area:0)} คน/ตร.กม.</dd><dt>ผู้ใหญ่บ้าน</dt><dd>${esc(v.headman)||'–'}</dd><dt>เบอร์ติดต่อ</dt><dd>${v.phone?`<a href="tel:${esc(v.phone)}">${esc(v.phone)}</a>`:'–'}</dd><dt>ข้อมูลปี</dt><dd>พ.ศ. ${esc(v.year)||'–'}</dd></dl>
+ <h3>ตำบลข้างเคียง <span class="badge ${v.nstatus=='ยืนยันแล้ว'?'ok':''}">${esc(v.nstatus||'ประมาณการ')}</span></h3><p style="margin:0">${esc(v.neighbors)||'ไม่ติดตำบลอื่น / ยังไม่ระบุ'}</p>
+ ${v.source?`<p style="color:var(--mute);font-size:13px">ที่มา: ${esc(v.source)}</p>`:''}${v.note?`<p>หมายเหตุ: ${esc(v.note)}</p>`:''}
+ ${pl.length?'<h3>สถานที่สำคัญ</h3><ul>'+pl.map(p=>`<li>${esc(p.name)} (${esc(p.type)})</li>`).join('')+'</ul>':''}
+ <div class="row">${c?`<a href="https://www.google.com/maps/dir/?api=1&destination=${c.lat},${c.lng}" target="_blank" rel="noopener"><button style="width:100%">นำทางด้วย Google Maps</button></a>`:''}<button onclick="S.sel=null;renderInfo()">กลับภาพรวม</button></div>
+ <div class="row staff"><button class="pri" id="bEdit">แก้ไขข้อมูล</button><button id="bEdB">แก้แนวเขต</button><button id="bHist">ประวัติ</button></div>`;
+ $('bEdit').onclick=()=>{S.editing=true;renderInfo()};$('bEdB').onclick=()=>startEdit(v.moo);$('bHist').onclick=()=>history(v.moo);
+}
+function editForm(v){
+ const f=(k,l,t='text')=>`<label for="f_${k}">${l}</label><input id="f_${k}" type="${t}" value="${esc(v[k])}">`;
+ $('p-info').innerHTML=`<h2>แก้ไข หมู่ ${v.moo}</h2>${f('name','ชื่อบ้าน (ไม่ต้องใส่คำว่า "บ้าน")')}<div class="row"><div>${f('male','ชาย','number')}</div><div>${f('female','หญิง','number')}</div></div><div class="row"><div>${f('households','ครัวเรือน','number')}</div><div>${f('year','ปีข้อมูล (พ.ศ.)')}</div></div>${f('source','แหล่งที่มา')}${f('headman','ผู้ใหญ่บ้าน')}${f('phone','เบอร์ติดต่อ','tel')}${f('neighbors','ตำบลข้างเคียง')}<label for="f_nstatus">สถานะตำบลข้างเคียง</label><select id="f_nstatus"><option>ประมาณการ</option><option ${v.nstatus=='ยืนยันแล้ว'?'selected':''}>ยืนยันแล้ว</option></select>${f('note','หมายเหตุ')}<div class="row"><button class="pri" id="fSave">บันทึก</button><button id="fCancel">ยกเลิก</button></div><p id="fErr" style="color:var(--bad)"></p>`;
+ $('fCancel').onclick=()=>{S.editing=false;renderInfo()};
+ $('fSave').onclick=async()=>{
+  const g=k=>$('f_'+k).value.trim(),fields={name:g('name'),male:+g('male')||0,female:+g('female')||0,households:+g('households')||0,year:g('year'),source:g('source'),headman:g('headman'),phone:g('phone'),neighbors:g('neighbors'),nstatus:g('nstatus'),note:g('note'),flag:''};
+  const r=await api({action:'saveVillage',token:S.token,moo:v.moo,fields});
+  if(r.error){$('fErr').textContent=r.error;return}
+  Object.assign(v,fields);S.editing=false;drawMap();renderAll();select(v.moo);
+ };
+}
+
+// ===== ค้นหาพิกัด =====
+function locate(lat,lng){
+ const out=$('findOut');
+ if(!(lat>=-90&&lat<=90&&lng>=-180&&lng<=180)){out.innerHTML='<p class="warn">พิกัดไม่ถูกต้อง</p>';return}
+ const pt=turf.point([lng,lat]);
+ const inn=S.v.filter(v=>v.boundary&&turf.booleanPointInPolygon(pt,feat(v.boundary)));
+ if(pinLayer)pinLayer.remove();
+ pinLayer=L.circleMarker([lat,lng],{radius:9,color:'#fff',weight:3,fillColor:'#c62828',fillOpacity:1}).addTo(map).bindTooltip(lat.toFixed(5)+', '+lng.toFixed(5));
+ S.pin=[lat,lng];
+ const nm=v=>`<a href="#" onclick="select(${v.moo});return false">หมู่ ${v.moo} บ้าน${esc(v.name)}</a>`;
+ let h;
+ if(inn.length){
+  const v=inn[0];h=`<div class="warn" style="border-color:var(--rice);background:#e6f4ec"><b>อยู่ในตำบลท่าวังทอง</b><br>${inn.length>1?'อยู่ในรอยต่อของ '+inn.map(nm).join(' และ '):'อยู่ใน '+nm(v)}</div><dl class="kv"><dt>ประชากร</dt><dd>${fmt(tot(v))} คน</dd><dt>ครัวเรือน</dt><dd>${fmt(v.households)}</dd><dt>ผู้ใหญ่บ้าน</dt><dd>${esc(v.headman)||'–'}</dd></dl>`;
+  map.setView([lat,lng],Math.max(map.getZoom(),15));
+ }else{
+  let best=null;S.v.forEach(v=>{if(!v.boundary)return;const d=turf.pointToLineDistance(pt,turf.polygonToLine(feat(v.boundary)),{units:'kilometers'});if(!best||d<best.d)best={v,d}});
+  const inH=S.hull&&turf.booleanPointInPolygon(pt,S.hull);
+  h=`<div class="warn"><b>${inH?'อยู่ในช่องว่างระหว่างหมู่ (ยังไม่อยู่ในหมู่ใด)':'อยู่นอกเขตตำบลท่าวังทอง'}</b>${best?`<br>หมู่ที่ใกล้ที่สุด: ${nm(best.v)} ห่างประมาณ ${best.d<1?fmt(best.d*1000)+' เมตร':fmt(best.d,2)+' กม.'}`:''}</div>`;
+  map.setView([lat,lng],14);
+ }
+ out.innerHTML=h;
+}
+function parseCoord(s){const m=s.replace(/[°,;]/g,' ').trim().split(/\s+/).map(Number);return m.length==2&&m.every(x=>!isNaN(x))?m:null}
+
+// ===== ตารางและกราฟ =====
+function renderAll(){
+ $('metric').innerHTML=Object.entries(M).map(([k,m])=>`<option value="${k}" ${k==S.metric?'selected':''}>${m.t}</option>`).join('');
+ renderTable();renderInfo();
+}
+function renderTable(){
+ const q=$('q').value.trim(),m=M[S.metric];
+ let rows=S.v.filter(v=>!q||('หมู่'+v.moo+' บ้าน'+v.name).includes(q)||String(v.moo)==q);
+ const[k,dir]=S.sort,val={moo:v=>v.moo,name:v=>v.name,male:v=>+v.male||0,female:v=>+v.female||0,pop:tot,hh:v=>+v.households||0,area:v=>v.area,den:v=>v.area?tot(v)/v.area:0}[k];
+ rows.sort((a,b)=>{const x=val(a),y=val(b);return(x>y?1:x<y?-1:0)*dir});
+ const th=(k,t)=>`<th data-k="${k}">${t}${S.sort[0]==k?(S.sort[1]>0?' ▲':' ▼'):''}</th>`;
+ const T=S.v.reduce((a,v)=>a+tot(v),0),Mm=S.v.reduce((a,v)=>a+(+v.male||0),0),H=S.v.reduce((a,v)=>a+(+v.households||0),0),A=S.v.reduce((a,v)=>a+v.area,0);
+ $('tbl').innerHTML=`<thead><tr>${th('moo','หมู่')}${th('name','บ้าน')}${th('male','ชาย')}${th('female','หญิง')}${th('pop','รวม')}${th('hh','ครัวเรือน')}${th('area','ตร.กม.')}${th('den','คน/ตร.กม.')}</tr></thead><tbody>${rows.map(v=>`<tr data-m="${v.moo}"><td>${v.moo}${v.flag?' ⚠':''}</td><td>${esc(v.name)}</td><td>${fmt(v.male)}</td><td>${fmt(v.female)}</td><td>${fmt(tot(v))}</td><td>${fmt(v.households)}</td><td>${fmt(v.area,2)}</td><td>${fmt(v.area?tot(v)/v.area:0)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="2">รวม</td><td>${fmt(Mm)}</td><td>${fmt(T-Mm)}</td><td>${fmt(T)}</td><td>${fmt(H)}</td><td>${fmt(A,2)}</td><td>${fmt(A?T/A:0)}</td></tr></tfoot>`;
+ $('tbl').querySelectorAll('th').forEach(h=>h.onclick=()=>{S.sort=[h.dataset.k,S.sort[0]==h.dataset.k?-S.sort[1]:1];renderTable()});
+ $('tbl').querySelectorAll('tbody tr').forEach(r=>r.onclick=()=>select(+r.dataset.m));
+ const mx=Math.max(...S.v.map(m.f),1);
+ $('chart').innerHTML=`<svg class="chart" viewBox="0 0 360 ${S.v.length*20+4}" width="100%" role="img" aria-label="กราฟ${m.t}">${S.v.map((v,i)=>`<text x="0" y="${i*20+14}">ม.${v.moo}</text><rect x="34" y="${i*20+3}" width="${Math.max(1,m.f(v)/mx*250)}" height="14" fill="${COL[cls(v)]}" stroke="#26414e" stroke-width=".6"/><text x="${38+m.f(v)/mx*250}" y="${i*20+14}">${fmt(m.f(v),m.d)}</text>`).join('')}</svg>`;
+}
+
+// ===== เจ้าหน้าที่: เข้าสู่ระบบ แก้แนวเขต ประวัติ =====
+async function login(){
+ const r=await api({action:'login',user:$('lu').value,pass:$('lp').value});
+ if(r.error){$('lerr').textContent=r.error;return}
+ S.token=r.token;S.user=r.user;document.body.classList.add('in');$('dLogin').close();$('bLogin').textContent='ออกจากระบบ ('+r.user+')';renderInfo();
+}
+function startEdit(moo){
+ const l=S.poly[moo];S.editing=true;S.edit=moo;S.oldGeom=JSON.stringify(S.v.find(v=>v.moo==moo).boundary);
+ l.closeTooltip();l.unbindTooltip();l.pm.enable({allowSelfIntersection:false,snappable:true});
+ $('barT').textContent='กำลังแก้แนวเขตหมู่ '+moo+' ลากจุดมุมเพื่อปรับ ลากจุดกลางเส้นเพื่อเพิ่มจุด คลิกขวาที่จุดเพื่อลบ';$('bar').classList.add('on');
+}
+function endEdit(){
+ const moo=S.edit;if(S.poly[moo])S.poly[moo].pm.disable();map.pm.disableDraw();
+ S.edit=null;S.editing=false;$('bar').classList.remove('on');drawMap();select(moo);
+}
+async function saveBoundary(){
+ const moo=S.edit,l=S.poly[moo];l.pm.disable();
+ const g=l.toGeoJSON().geometry,warns=[];
+ S.v.forEach(o=>{if(o.moo==moo||!o.boundary)return;try{const x=turf.intersect(feat(g),feat(o.boundary));if(x&&turf.area(x)>5000)warns.push('ซ้อนทับหมู่ '+o.moo+' ประมาณ '+fmt(turf.area(x)/1e6,3)+' ตร.กม.')}catch(e){}});
+ try{const rest=S.v.filter(o=>o.moo!=moo&&o.boundary).map(o=>turf.buffer(feat(o.boundary),.03,{units:'kilometers'}));let u=rest.reduce((a,b)=>turf.union(a,b));const out=turf.difference(feat(g),u);if(!rest.length||!out||turf.area(out)<5000){}else if(!turf.booleanIntersects(feat(g),u))warns.push('แนวเขตแยกออกจากหมู่อื่นทั้งหมด')}catch(e){}
+ if(warns.length&&!confirm('คำเตือน:\n- '+warns.join('\n- ')+'\n\nบันทึกต่อหรือไม่?')){l.pm.enable({allowSelfIntersection:false});return}
+ const r=await api({action:'saveBoundary',token:S.token,moo,geometry:g});
+ if(r.error){alert(r.error);l.pm.enable({allowSelfIntersection:false});return}
+ const v=S.v.find(x=>x.moo==moo);v.boundary=g;v.area=turf.area(feat(g))/1e6;endEdit();renderAll();select(moo);
+}
+function cancelEdit(){const v=S.v.find(x=>x.moo==S.edit);v.boundary=JSON.parse(S.oldGeom);endEdit()}
+function redraw(){
+ const moo=S.edit;S.poly[moo].pm.disable();map.pm.enableDraw('Polygon',{finishOn:'dblclick'});
+ map.once('pm:create',e=>{S.poly[moo].remove();S.poly[moo]=e.layer;e.layer.setStyle(style(S.v.find(v=>v.moo==moo)));e.layer.pm.enable({allowSelfIntersection:false})});
+}
+async function history(moo){
+ const r=await api({action:'history',token:S.token,moo});
+ const h=(r.history||[]).filter(x=>x.moo==moo);
+ $('histOut').innerHTML=h.length?'<table>'+h.map(x=>`<tr><td>${new Date(x.time).toLocaleString('th-TH')}</td><td>${esc(x.user)}</td><td>${esc(x.type)}</td><td>${x.type=='แนวเขต'?`<button data-r="${x.id}">ย้อนกลับ</button>`:''}</td></tr>`).join('')+'</table><p style="font-size:13px;color:var(--mute)">ย้อนกลับ = ใช้แนวเขตฉบับเก่าก่อนการแก้ครั้งนั้น</p>':'<p>ยังไม่มีประวัติ</p>';
+ $('histOut').querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{const q=await api({action:'restore',token:S.token,moo,id:b.dataset.r});if(q.error)return alert(q.error);$('dHist').close();await load();select(moo)});
+ $('dHist').showModal();
+}
+
+// ===== ส่งออก / พิมพ์ / พรีเซ็น =====
+function dl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click()}
+function exportAs(){
+ const k=prompt('ส่งออกเป็นรูปแบบใด? พิมพ์ geojson หรือ kml','geojson');if(!k)return;
+ if(k.toLowerCase()=='kml'){
+  const pm=S.v.filter(v=>v.boundary).map(v=>`<Placemark><name>หมู่ ${v.moo} บ้าน${esc(v.name)}</name><Polygon><outerBoundaryIs><LinearRing><coordinates>${v.boundary.coordinates[0].map(c=>c.join(',')+',0').join(' ')}</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark>`).join('');
+  dl('thawangthong.kml',`<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>ตำบลท่าวังทอง</name>${pm}</Document></kml>`,'application/vnd.google-earth.kml+xml');
+ }else dl('thawangthong.geojson',JSON.stringify({type:'FeatureCollection',features:[...S.v.filter(v=>v.boundary).map(v=>({type:'Feature',properties:{moo:v.moo,name:v.name},geometry:v.boundary})),...(S.hull?[{...S.hull,properties:{type:'tambon'}}]:[])]}),'application/geo+json');
+}
+function doPrint(){
+ const size=$('pSize').value,ori=$('pOri').value,sc=$('pScope').value,dim={A4:[210,297],A3:[297,420]}[size],[w,h]=ori=='landscape'?[dim[1],dim[0]]:dim;
+ let st=$('pageStyle');if(!st){st=document.createElement('style');st.id='pageStyle';document.head.appendChild(st)}
+ st.textContent=`@page{size:${size} ${ori};margin:10mm}`;
+ const root=document.documentElement.style;root.setProperty('--pw',(w-20)+'mm');root.setProperty('--ph',(h-20-(ori=='landscape'?28:48))+'mm');
+ const v=S.v.find(x=>x.moo==S.sel);
+ $('printSub').textContent='พิมพ์เมื่อ '+new Date().toLocaleDateString('th-TH',{dateStyle:'long'})+(sc!='all'&&v?' · หมู่ '+v.moo+' บ้าน'+v.name:'');
+ const m=M[S.metric];
+ $('printFoot').innerHTML=`<div style="display:flex;gap:16px;flex-wrap:wrap"><div><b>${m.t}</b> ${COL.map((c,i)=>{const[lo,hi]=breaks();return`<span style="display:inline-block;background:${c};border:1px solid #0003;padding:0 6px">${fmt(lo+(hi-lo)*i/5,m.d)}–${fmt(lo+(hi-lo)*(i+1)/5,m.d)}</span>`}).join(' ')}</div><div>เส้นหนา = เขตตำบล</div></div><div>แหล่งข้อมูล: ข้อมูลทะเบียนราษฎร์ พ.ศ. ${esc(S.v[0]?.year||'–')} แนวเขตจากไฟล์ของเทศบาลตำบลท่าวังทอง แผนที่พื้นฐาน © ผู้ร่วมจัดทำ OpenStreetMap</div>`;
+ const T=S.v.reduce((a,x)=>a+tot(x),0);
+ $('printTable')?.remove();
+ if($('pTbl').checked){const d=document.createElement('div');d.id='printTable';d.innerHTML='<h2>ข้อมูลประชากรรายหมู่บ้าน</h2><table><tr><th>หมู่</th><th>บ้าน</th><th>ชาย</th><th>หญิง</th><th>รวม</th><th>ครัวเรือน</th><th>ตร.กม.</th></tr>'+S.v.map(x=>`<tr><td>${x.moo}</td><td>${esc(x.name)}</td><td>${fmt(x.male)}</td><td>${fmt(x.female)}</td><td>${fmt(tot(x))}</td><td>${fmt(x.households)}</td><td>${fmt(x.area,2)}</td></tr>`).join('')+`<tr><td colspan="4">รวม</td><td>${fmt(T)}</td><td></td><td></td></tr></table>`;document.body.appendChild(d)}
+ $('dPrint').close();document.body.classList.add('printing');map.invalidateSize();
+ const b=(sc=='all'||!v||!S.poly[v.moo])?grp.getBounds():S.poly[v.moo].getBounds().extend(sc=='pin'&&S.pin?L.latLng(S.pin):S.poly[v.moo].getBounds());
+ map.fitBounds(b,{padding:[20,20]});
+ setTimeout(()=>window.print(),1800);
+}
+window.addEventListener('afterprint',()=>{document.body.classList.remove('printing');$('printTable')?.remove();setTimeout(()=>map.invalidateSize(),100)});
+function present(){
+ const on=document.body.classList.toggle('present');
+ if(on)document.documentElement.requestFullscreen?.().catch(()=>{});else if(document.fullscreenElement)document.exitFullscreen();
+ setTimeout(()=>{map.invalidateSize();drawMap();map.fitBounds(grp.getBounds())},200);
+}
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&document.body.classList.contains('present'))present()});
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&document.body.classList.contains('present'))present()});
+
+// ===== เริ่มทำงาน =====
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+$('bFind').onclick=()=>{const c=parseCoord($('coord').value);c?locate(c[0],c[1]):$('findOut').innerHTML='<p class="warn">กรอกเป็น ละติจูด, ลองจิจูด เช่น 19.1700, 99.9200</p>'};
+$('coord').onkeydown=e=>{if(e.key=='Enter')$('bFind').click()};
+$('bPick').onclick=()=>{S.pick=true;$('findOut').innerHTML='<p class="warn">คลิกจุดที่ต้องการบนแผนที่</p>'};
+$('metric').onchange=e=>{S.metric=e.target.value;drawMap();renderTable()};
+$('q').oninput=renderTable;
+$('bLogin').onclick=()=>{if(S.token){S.token='';document.body.classList.remove('in');$('bLogin').textContent='เจ้าหน้าที่เข้าสู่ระบบ';S.editing=false;renderInfo()}else{$('lerr').textContent='';$('dLogin').showModal()}};
+$('lgo').onclick=login;$('lp').onkeydown=e=>{if(e.key=='Enter')login()};
+$('bPrint').onclick=()=>$('dPrint').showModal();$('pGo').onclick=doPrint;
+$('bExport').onclick=exportAs;$('bPresent').onclick=present;
+$('bSaveB').onclick=saveBoundary;$('bCancelB').onclick=cancelEdit;$('bRedraw').onclick=redraw;
+const stl=document.createElement('style');stl.textContent='body:not(.in) .staff{display:none!important}';document.head.appendChild(stl);
+initMap();load();
+</script>
+</body>
+</html>
