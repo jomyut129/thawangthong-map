@@ -83,6 +83,8 @@ body.printing #printTable{break-before:page}
  <button id="bPresent">โหมดพรีเซ็น</button>
  <button id="bPrint">พิมพ์แผนที่</button>
  <button id="bExport">ส่งออกแนวเขต</button>
+ <button id="bUsers" class="adm-only">จัดการผู้ใช้</button>
+ <button id="bPw" class="staff">เปลี่ยนรหัสผ่านของฉัน</button>
  <button id="bLogin">เจ้าหน้าที่เข้าสู่ระบบ</button>
 </header>
 <div id="banner"></div>
@@ -135,6 +137,19 @@ body.printing #printTable{break-before:page}
 
 <dialog id="dHist"><h2>ประวัติการแก้ไข</h2><div id="histOut" style="max-height:50vh;overflow:auto"></div><div class="row"><button data-close>ปิด</button></div></dialog>
 
+<dialog id="dUsers" style="max-width:min(640px,94vw)"><h2>จัดการผู้ใช้</h2><div id="uList" style="max-height:34vh;overflow:auto"></div>
+ <h3 id="uTitle">เพิ่มผู้ใช้ใหม่</h3>
+ <div class="row"><div><label for="uName">ชื่อผู้ใช้ (ภาษาอังกฤษ)</label><input id="uName" autocomplete="off"></div><div><label for="uDisp">ชื่อที่แสดง</label><input id="uDisp"></div></div>
+ <div class="row"><div><label for="uRole">สิทธิ์</label><select id="uRole"><option value="staff">เจ้าหน้าที่ (แก้ข้อมูลและแนวเขต)</option><option value="admin">ผู้ดูแล (จัดการผู้ใช้ได้ด้วย)</option></select></div><div><label for="uPass">รหัสผ่าน (อย่างน้อย 6 ตัว)</label><input id="uPass" type="password" autocomplete="new-password"></div></div>
+ <p id="uErr" style="color:var(--bad);margin:6px 0"></p>
+ <div class="row"><button class="pri" id="uSave">บันทึก</button><button id="uNew">ล้างฟอร์ม</button><button data-close>ปิด</button></div></dialog>
+<dialog id="dPw"><h2>เปลี่ยนรหัสผ่านของฉัน</h2>
+ <label for="pwOld">รหัสผ่านเดิม</label><input id="pwOld" type="password" autocomplete="current-password">
+ <label for="pwNew">รหัสผ่านใหม่ (อย่างน้อย 6 ตัว)</label><input id="pwNew" type="password" autocomplete="new-password">
+ <label for="pwNew2">พิมพ์รหัสผ่านใหม่อีกครั้ง</label><input id="pwNew2" type="password" autocomplete="new-password">
+ <p id="pwErr" style="margin:6px 0;color:var(--bad)"></p>
+ <div class="row"><button class="pri" id="pwGo">เปลี่ยนรหัสผ่าน</button><button data-close>ปิด</button></div></dialog>
+
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@geoman-io/leaflet-geoman-free@2.17.0/dist/leaflet-geoman.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Turf.js/6.5.0/turf.min.js"></script>
@@ -154,7 +169,7 @@ let map,grp,outline,pinLayer;
 const feat=g=>({type:'Feature',properties:{},geometry:g});
 
 // ===== เชื่อมต่อข้อมูล (กูเกิลชีทผ่าน Apps Script) =====
-const demo={hist:[],id:1};
+const demo={hist:[],id:1,users:[{username:'demo',display:'demo',role:'admin'}]};
 async function api(body){
  if(!CFG.API) return demoApi(body);
  const r=body?await fetch(CFG.API,{method:'POST',body:JSON.stringify(body)}):await fetch(CFG.API+'?action=data');
@@ -162,7 +177,11 @@ async function api(body){
 }
 function demoApi(b){
  if(!b) return {villages:JSON.parse(JSON.stringify(window.SEED.villages)),places:[]};
- if(b.action=='login') return b.user=='demo'&&b.pass=='demo'?{ok:1,token:'demo',user:'demo'}:{error:'โหมดสาธิตใช้ demo / demo'};
+ if(b.action=='login') return b.user=='demo'&&b.pass=='demo'?{ok:1,token:'demo',user:'demo',role:'admin'}:{error:'โหมดสาธิตใช้ demo / demo'};
+ if(b.action=='changePassword') return b.oldPass=='demo'?{ok:1}:{error:'รหัสผ่านเดิมไม่ถูกต้อง (โหมดสาธิตคือ demo)'};
+ if(b.action=='listUsers') return {users:demo.users};
+ if(b.action=='saveUser'){const u=demo.users.find(x=>x.username==b.username);u?Object.assign(u,{display:b.display,role:b.role}):demo.users.push({username:b.username,display:b.display||b.username,role:b.role});return{ok:1}}
+ if(b.action=='deleteUser'){if(b.username=='demo')return{error:'ลบบัญชีที่กำลังใช้อยู่ไม่ได้'};demo.users=demo.users.filter(x=>x.username!=b.username);return{ok:1}}
  const v=S.v.find(x=>x.moo==b.moo);
  if(b.action=='saveVillage'){demo.hist.push({id:demo.id++,time:new Date().toISOString(),user:'demo',moo:b.moo,type:'ข้อมูล',data:JSON.stringify(b.fields)});Object.assign(v,b.fields);return{ok:1}}
  if(b.action=='saveBoundary'){demo.hist.push({id:demo.id++,time:new Date().toISOString(),user:'demo',moo:b.moo,type:'แนวเขต',data:JSON.stringify(v.boundary)});v.boundary=b.geometry;return{ok:1}}
@@ -298,7 +317,7 @@ function renderTable(){
 async function login(){
  const r=await api({action:'login',user:$('lu').value,pass:$('lp').value});
  if(r.error){$('lerr').textContent=r.error;return}
- S.token=r.token;S.user=r.user;document.body.classList.add('in');$('dLogin').close();$('bLogin').textContent='ออกจากระบบ ('+r.user+')';renderInfo();
+ S.token=r.token;S.user=r.user;S.role=r.role;document.body.classList.add('in');document.body.classList.toggle('adm',r.role=='admin');$('dLogin').close();$('bLogin').textContent='ออกจากระบบ ('+r.user+')';renderInfo();
 }
 function startEdit(moo){
  const l=S.poly[moo];S.editing=true;S.edit=moo;S.oldGeom=JSON.stringify(S.v.find(v=>v.moo==moo).boundary);
@@ -330,6 +349,28 @@ async function history(moo){
  $('histOut').innerHTML=h.length?'<table>'+h.map(x=>`<tr><td>${new Date(x.time).toLocaleString('th-TH')}</td><td>${esc(x.user)}</td><td>${esc(x.type)}</td><td>${x.type=='แนวเขต'?`<button data-r="${x.id}">ย้อนกลับ</button>`:''}</td></tr>`).join('')+'</table><p style="font-size:13px;color:var(--mute)">ย้อนกลับ = ใช้แนวเขตฉบับเก่าก่อนการแก้ครั้งนั้น</p>':'<p>ยังไม่มีประวัติ</p>';
  $('histOut').querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{const q=await api({action:'restore',token:S.token,moo,id:b.dataset.r});if(q.error)return alert(q.error);$('dHist').close();await load();select(moo)});
  $('dHist').showModal();
+}
+
+// ===== จัดการผู้ใช้ และเปลี่ยนรหัสผ่าน =====
+function uClear(){$('uTitle').textContent='เพิ่มผู้ใช้ใหม่';$('uName').value='';$('uName').readOnly=false;$('uDisp').value='';$('uRole').value='staff';$('uPass').value='';$('uErr').textContent=''}
+async function usersLoad(){
+ const r=await api({action:'listUsers',token:S.token});
+ if(r.error){$('uErr').textContent=r.error;return}
+ S.users=r.users;
+ $('uList').innerHTML='<table><tr><th>ชื่อผู้ใช้</th><th>ชื่อที่แสดง</th><th>สิทธิ์</th><th></th></tr>'+r.users.map(u=>`<tr><td>${esc(u.username)}</td><td>${esc(u.display)}</td><td>${u.role=='admin'?'ผู้ดูแล':'เจ้าหน้าที่'}</td><td style="white-space:nowrap"><button data-e="${esc(u.username)}">แก้ไข</button> <button class="bad" data-d="${esc(u.username)}">ลบ</button></td></tr>`).join('')+'</table>';
+ $('uList').querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{const u=S.users.find(x=>x.username==b.dataset.e);$('uTitle').textContent='แก้ไขผู้ใช้ '+u.username+' (เว้นรหัสผ่านไว้ถ้าไม่เปลี่ยน)';$('uName').value=u.username;$('uName').readOnly=true;$('uDisp').value=u.display;$('uRole').value=u.role;$('uPass').value='';$('uErr').textContent=''});
+ $('uList').querySelectorAll('[data-d]').forEach(b=>b.onclick=async()=>{if(!confirm('ลบผู้ใช้ '+b.dataset.d+' ?'))return;const q=await api({action:'deleteUser',token:S.token,username:b.dataset.d});if(q.error){$('uErr').textContent=q.error;return}uClear();usersLoad()});
+}
+async function userSave(){
+ const r=await api({action:'saveUser',token:S.token,username:$('uName').value.trim(),display:$('uDisp').value.trim(),role:$('uRole').value,pass:$('uPass').value});
+ if(r.error){$('uErr').textContent=r.error;return}
+ uClear();usersLoad();
+}
+async function pwChange(){
+ if($('pwNew').value!==$('pwNew2').value){$('pwErr').textContent='รหัสผ่านใหม่สองครั้งไม่ตรงกัน';return}
+ const r=await api({action:'changePassword',token:S.token,oldPass:$('pwOld').value,newPass:$('pwNew').value});
+ if(r.error){$('pwErr').textContent=r.error;return}
+ $('dPw').close();alert('เปลี่ยนรหัสผ่านเรียบร้อย');
 }
 
 // ===== ส่งออก / พิมพ์ / พรีเซ็น =====
@@ -377,12 +418,14 @@ $('coord').onkeydown=e=>{if(e.key=='Enter')$('bFind').click()};
 $('bPick').onclick=()=>{S.pick=true;$('findOut').innerHTML='<p class="warn">คลิกจุดที่ต้องการบนแผนที่</p>'};
 $('metric').onchange=e=>{S.metric=e.target.value;drawMap();renderTable()};
 $('q').oninput=renderTable;
-$('bLogin').onclick=()=>{if(S.token){S.token='';document.body.classList.remove('in');$('bLogin').textContent='เจ้าหน้าที่เข้าสู่ระบบ';S.editing=false;renderInfo()}else{$('lerr').textContent='';$('dLogin').showModal()}};
+$('bLogin').onclick=()=>{if(S.token){S.token='';S.role='';document.body.classList.remove('in','adm');$('bLogin').textContent='เจ้าหน้าที่เข้าสู่ระบบ';S.editing=false;renderInfo()}else{$('lerr').textContent='';$('dLogin').showModal()}};
 $('lgo').onclick=login;$('lp').onkeydown=e=>{if(e.key=='Enter')login()};
+$('bUsers').onclick=()=>{uClear();usersLoad();$('dUsers').showModal()};$('uSave').onclick=userSave;$('uNew').onclick=uClear;
+$('bPw').onclick=()=>{['pwOld','pwNew','pwNew2'].forEach(i=>$(i).value='');$('pwErr').textContent='';$('dPw').showModal()};$('pwGo').onclick=pwChange;
 $('bPrint').onclick=()=>$('dPrint').showModal();$('pGo').onclick=doPrint;
 $('bExport').onclick=exportAs;$('bPresent').onclick=present;
 $('bSaveB').onclick=saveBoundary;$('bCancelB').onclick=cancelEdit;$('bRedraw').onclick=redraw;
-const stl=document.createElement('style');stl.textContent='body:not(.in) .staff{display:none!important}';document.head.appendChild(stl);
+const stl=document.createElement('style');stl.textContent='body:not(.in) .staff,body:not(.adm) .adm-only{display:none!important}';document.head.appendChild(stl);
 initMap();load();
 </script>
 </body>
