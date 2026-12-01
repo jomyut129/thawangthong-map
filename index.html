@@ -64,19 +64,17 @@ body.present main{grid-template-columns:1fr}
 body.present .lbl{font-size:16px}
 body.present #legend{font-size:16px}
 @media(max-width:820px){main{grid-template-columns:1fr;grid-template-rows:46vh 1fr}#mapWrap{order:-1}#side{border-right:0}}
-@media print{
- body.printing{display:block;background:#fff;height:auto}
- body.printing header,body.printing #side,body.printing #banner,body.printing #bar,body.printing .leaflet-control-zoom,body.printing .leaflet-control-attribution{display:none!important}
- body.printing main{display:block}
- body.printing #printHead,body.printing #printFoot{display:block}
- body.printing #mapWrap{width:var(--pw);height:var(--ph);border:1px solid #000;margin:0 auto}
- body.printing #northArrow{display:block;position:absolute;top:10px;right:12px;z-index:500;font-weight:600;text-align:center}
- body.printing *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
- body.printing #printHead{text-align:center;margin-bottom:6px}
- body.printing #printHead h1{margin:0;font-size:18pt}
- body.printing #printFoot{font-size:9pt;margin-top:6px}
- body.printing #printTable{break-before:page}
-}
+body.printing{display:block;background:#fff;height:auto;overflow:visible}
+body.printing header,body.printing #side,body.printing #banner,body.printing #bar,body.printing #legend,body.printing .leaflet-control-zoom,body.printing .leaflet-control-attribution{display:none!important}
+body.printing main{display:block}
+body.printing #printHead,body.printing #printFoot{display:block}
+body.printing #mapWrap{width:var(--pw);height:var(--ph);border:1px solid #000;margin:0 auto;position:relative;overflow:hidden}
+body.printing #northArrow{display:block;position:absolute;top:10px;right:12px;z-index:500;font-weight:600;text-align:center}
+body.printing #printHead{text-align:center;margin-bottom:6px}
+body.printing #printHead h1{margin:0;font-size:18pt}
+body.printing #printFoot{font-size:9pt;margin-top:6px}
+body.printing #printTable{break-before:page}
+@media print{*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style>
 </head>
 <body>
@@ -183,7 +181,7 @@ async function load(){
 // ===== แผนที่ =====
 function initMap(){
  map=L.map('map').setView([19.2,99.93],12);
- L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© ผู้ร่วมจัดทำ OpenStreetMap'}).addTo(map);
+ S.tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© ผู้ร่วมจัดทำ OpenStreetMap'}).addTo(map);
  L.control.scale({imperial:false}).addTo(map);
  grp=L.featureGroup().addTo(map);
  map.on('click',e=>{if(S.pick){S.pick=false;$('coord').value=e.latlng.lat.toFixed(6)+', '+e.latlng.lng.toFixed(6);locate(e.latlng.lat,e.latlng.lng)}});
@@ -347,7 +345,7 @@ function doPrint(){
  const size=$('pSize').value,ori=$('pOri').value,sc=$('pScope').value,dim={A4:[210,297],A3:[297,420]}[size],[w,h]=ori=='landscape'?[dim[1],dim[0]]:dim;
  let st=$('pageStyle');if(!st){st=document.createElement('style');st.id='pageStyle';document.head.appendChild(st)}
  st.textContent=`@page{size:${size} ${ori};margin:10mm}`;
- const root=document.documentElement.style;root.setProperty('--pw',(w-20)+'mm');root.setProperty('--ph',(h-20-(ori=='landscape'?28:48))+'mm');
+ const root=document.documentElement.style;const px=mm=>Math.floor(mm*96/25.4)+'px';root.setProperty('--pw',px(w-22));root.setProperty('--ph',px(h-22-(ori=='landscape'?40:60)));
  const v=S.v.find(x=>x.moo==S.sel);
  $('printSub').textContent='พิมพ์เมื่อ '+new Date().toLocaleDateString('th-TH',{dateStyle:'long'})+(sc!='all'&&v?' · หมู่ '+v.moo+' บ้าน'+v.name:'');
  const m=M[S.metric];
@@ -355,10 +353,12 @@ function doPrint(){
  const T=S.v.reduce((a,x)=>a+tot(x),0);
  $('printTable')?.remove();
  if($('pTbl').checked){const d=document.createElement('div');d.id='printTable';d.innerHTML='<h2>ข้อมูลประชากรรายหมู่บ้าน</h2><table><tr><th>หมู่</th><th>บ้าน</th><th>ชาย</th><th>หญิง</th><th>รวม</th><th>ครัวเรือน</th><th>ตร.กม.</th></tr>'+S.v.map(x=>`<tr><td>${x.moo}</td><td>${esc(x.name)}</td><td>${fmt(x.male)}</td><td>${fmt(x.female)}</td><td>${fmt(tot(x))}</td><td>${fmt(x.households)}</td><td>${fmt(x.area,2)}</td></tr>`).join('')+`<tr><td colspan="4">รวม</td><td>${fmt(T)}</td><td></td><td></td></tr></table>`;document.body.appendChild(d)}
- $('dPrint').close();document.body.classList.add('printing');map.invalidateSize();
+ $('dPrint').close();document.body.classList.add('printing');window.scrollTo(0,0);map.invalidateSize(false);
  const b=(sc=='all'||!v||!S.poly[v.moo])?grp.getBounds():S.poly[v.moo].getBounds().extend(sc=='pin'&&S.pin?L.latLng(S.pin):S.poly[v.moo].getBounds());
- map.fitBounds(b,{padding:[20,20]});
- setTimeout(()=>window.print(),1800);
+ setTimeout(()=>{map.invalidateSize(false);map.fitBounds(b,{padding:[20,20],animate:false});
+  let done=false;const go=()=>{if(done)return;done=true;setTimeout(()=>window.print(),400)};
+  S.tiles.once('load',go);setTimeout(go,5000);
+ },300);
 }
 window.addEventListener('afterprint',()=>{document.body.classList.remove('printing');$('printTable')?.remove();setTimeout(()=>map.invalidateSize(),100)});
 function present(){
