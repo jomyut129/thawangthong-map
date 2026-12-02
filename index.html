@@ -79,6 +79,10 @@ body.printing #vp{display:none!important}body.present #vp{display:none}
 .crow{padding:8px 0;border-bottom:1px solid var(--line)}.sw{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
 .sw button{width:28px;height:28px;padding:0;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}.sw button.on{box-shadow:0 0 0 3px var(--ink)}
 .sw input[type=color]{width:44px;height:30px;padding:0}.rp{display:flex;height:16px;width:220px;border:1px solid #0003}.rp i{flex:1}
+#gps{position:absolute;right:10px;bottom:34px;z-index:600;width:48px;height:48px;border-radius:50%;padding:0;font-size:22px;background:#fff;box-shadow:0 2px 8px #0005}
+#gps.on{background:#1a73e8;border-color:#1a73e8}
+body.printing #gps,body.present #gps{display:none!important}
+.dot{width:18px;height:18px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 2px #1a73e8,0 1px 6px #0006}
 .chart text{font-size:11px;fill:var(--ink)}
 #printHead,#printFoot,#northArrow{display:none}
 body.present #side,body.present header,body.present #banner{display:none}
@@ -144,6 +148,7 @@ body.printing #printTable{break-before:page}
    </div>
   </div>
   <div class="pane" id="p-tbl">
+   <div class="row staff"><button id="bImp">นำเข้าข้อมูลประชากรจากไฟล์ Excel</button></div>
    <label for="metric">แสดงสีและกราฟตาม</label>
    <select id="metric"></select>
    <input id="q" placeholder="ค้นหาหมู่บ้าน" style="margin-top:8px" aria-label="ค้นหาหมู่บ้าน">
@@ -166,6 +171,7 @@ body.printing #printTable{break-before:page}
    <label><input type="checkbox" id="vPl"> หมุดสถานที่สำคัญ</label>
    <small>เมื่อสลับเป็นภาพดาวเทียม แอพจะเปลี่ยนเป็นเส้นขอบอย่างเดียวให้เอง</small>
   </div></div>
+  <button id="gps" aria-label="แสดงตำแหน่งของฉันและบอกหมู่" title="ตำแหน่งของฉัน">📍</button>
   <div id="legend"></div>
   <div id="northArrow">N<br>▲</div>
   <div id="bar"><b id="barT"></b><button class="pri" id="bSaveB">บันทึกแนวเขต</button><button id="bRedraw">วาดใหม่</button><button id="bCancelB">ยกเลิก</button></div>
@@ -202,6 +208,13 @@ body.printing #printTable{break-before:page}
  <p style="margin:0 0 6px"><b>Android (Chrome):</b> แตะเมนู ⋮ มุมขวาบน เลือก <b>"ติดตั้งแอป"</b> หรือ "เพิ่มลงในหน้าจอหลัก"</p>
  <p style="margin:0 0 6px"><b>คอมพิวเตอร์ (Chrome / Edge):</b> กดไอคอนติดตั้งที่ปลายช่องที่อยู่เว็บ หรือเมนู ⋮ แล้วเลือก "ติดตั้ง..."</p>
  <div class="row"><button data-close>ปิด</button></div></dialog>
+<dialog id="dImport" style="max-width:min(720px,96vw)"><h2>นำเข้าข้อมูลประชากรจากไฟล์ Excel</h2>
+ <p style="margin:0 0 6px;font-size:13px;color:var(--mute)">ไฟล์ต้องมีคอลัมน์ <b>หมู่</b>, <b>ชาย</b>, <b>หญิง</b> และ <b>ครัวเรือน</b> (ครัวเรือนไม่มีก็ได้) หัวตารางเป็นภาษาไทยหรืออังกฤษก็ได้ เช่น "หมู่ที่ 3" ใช้ได้ ใช้ชีตแรกของไฟล์ (.xlsx .xls .csv)</p>
+ <div class="row"><input type="file" id="iFile" accept=".xlsx,.xls,.csv" aria-label="เลือกไฟล์ Excel"><button id="iTpl" style="flex:0 0 auto">ดาวน์โหลดไฟล์ตัวอย่าง</button></div>
+ <div class="row"><div><label for="iYear">ปีของข้อมูล (พ.ศ.) *</label><input id="iYear" inputmode="numeric" placeholder="เช่น 2568"></div><div><label for="iSrc">แหล่งที่มา</label><input id="iSrc" placeholder="เช่น กรมการปกครอง ธ.ค. 2568"></div></div>
+ <div id="iOut" style="max-height:38vh;overflow:auto;margin-top:8px"></div>
+ <p id="iErr" style="color:var(--bad);margin:6px 0"></p>
+ <div class="row"><button class="pri" id="iGo" disabled>นำเข้าข้อมูล</button><button data-close>ปิด</button></div></dialog>
 <dialog id="dHist"><h2>ประวัติการแก้ไข</h2><div id="histOut" style="max-height:50vh;overflow:auto"></div><div class="row"><button data-close>ปิด</button></div></dialog>
 
 <dialog id="dUsers" style="max-width:min(640px,94vw)"><h2>จัดการผู้ใช้</h2><div id="uList" style="max-height:34vh;overflow:auto"></div>
@@ -220,6 +233,7 @@ body.printing #printTable{break-before:page}
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@geoman-io/leaflet-geoman-free@2.17.0/dist/leaflet-geoman.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Turf.js/6.5.0/turf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script src="seed-data.js"></script>
 <script>
 // ===== ตั้งค่า: วาง URL ของ Web App จาก Apps Script ตรงนี้ (ถ้าเว้นว่าง แอพจะทำงานเป็นโหมดสาธิต) =====
@@ -261,6 +275,7 @@ async function api(body){
 function demoApi(b){
  if(!b) return {villages:JSON.parse(JSON.stringify(window.SEED.villages)),places:JSON.parse(JSON.stringify(demo.places)),config:demo.cfg};
  if(b.action=='login') return b.user=='demo'&&b.pass=='demo'?{ok:1,token:'demo',user:'demo',role:'admin'}:{error:'โหมดสาธิตใช้ demo / demo'};
+ if(b.action=='saveVillages'){b.rows.forEach(r=>{const v=S.v.find(x=>x.moo==r.moo);if(v)Object.assign(v,r.fields)});return{ok:1,count:b.rows.length}}
  if(b.action=='saveConfig'){Object.assign(demo.cfg,b.config);return{ok:1}}
  if(b.action=='savePlace'){const p=b.place;if(p.id){const i=demo.places.findIndex(x=>x.id==p.id);demo.places[i]=p}else{p.id='d'+demo.id++;demo.places.push(p)}return{ok:1}}
  if(b.action=='deletePlace'){demo.places=demo.places.filter(x=>x.id!=b.id);return{ok:1}}
@@ -469,6 +484,109 @@ async function history(moo){
  $('dHist').showModal();
 }
 
+// ===== นำเข้าข้อมูลประชากรจาก Excel =====
+const HDR={female:/หญิง|female/i,male:/ชาย|male/i,moo:/^(หมู่(?!บ้าน)|moo|village\s*no)/i,hh:/ครัวเรือน|หลังคาเรือน|จำนวนบ้าน|household|house/i,total:/รวม|total/i};
+const toNum=x=>{if(typeof x=='number')return x;const s=String(x).replace(/[,\s]/g,'');return s!==''&&!isNaN(s)?Number(s):NaN};
+function parseSheet(aoa){
+ const out={rows:[],warn:[],err:''};let hi=-1,m={};
+ for(let i=0;i<Math.min(aoa.length,25)&&hi<0;i++){
+  const c={};aoa[i].forEach((x,j)=>{const t=String(x).trim();if(!t)return;
+   if(c.female===undefined&&HDR.female.test(t))c.female=j;else if(c.male===undefined&&HDR.male.test(t))c.male=j;else if(c.moo===undefined&&HDR.moo.test(t))c.moo=j;else if(c.hh===undefined&&HDR.hh.test(t))c.hh=j;else if(c.total===undefined&&HDR.total.test(t))c.total=j});
+  if(c.moo!==undefined&&c.male!==undefined&&c.female!==undefined){hi=i;m=c}
+ }
+ if(hi<0){out.err='ไม่พบหัวตารางที่มีคอลัมน์ "หมู่", "ชาย" และ "หญิง" ในไฟล์ (ลองดาวน์โหลดไฟล์ตัวอย่างมาดูรูปแบบ)';return out}
+ const seen={};
+ for(let i=hi+1;i<aoa.length;i++){
+  const r=aoa[i],mm=String(r[m.moo]).match(/\d+/);if(!mm)continue;
+  const moo=+mm[0],ma=toNum(r[m.male]),fe=toNum(r[m.female]),hh=m.hh!==undefined?toNum(r[m.hh]):undefined;
+  if(!S.v.some(v=>v.moo==moo)){if(moo>0)out.warn.push('แถวหมู่ '+moo+' ไม่ตรงกับหมู่ในระบบ จึงข้ามไป');continue}
+  if(isNaN(ma)||isNaN(fe)||ma<0||fe<0){out.err='ตัวเลขชาย/หญิงของหมู่ '+moo+' ไม่ถูกต้อง';return out}
+  if(m.hh!==undefined&&String(r[m.hh]).trim()!==''&&(isNaN(hh)||hh<0)){out.err='จำนวนครัวเรือนของหมู่ '+moo+' ไม่ถูกต้อง';return out}
+  if(m.total!==undefined){const t=toNum(r[m.total]);if(!isNaN(t)&&t!==ma+fe)out.warn.push('หมู่ '+moo+': ชาย+หญิง ('+fmt(ma+fe)+') ไม่เท่ากับยอดรวมในไฟล์ ('+fmt(t)+')')}
+  if(seen[moo])out.warn.push('หมู่ '+moo+' ซ้ำในไฟล์ ใช้แถวหลังสุด');
+  seen[moo]=1;out.rows=out.rows.filter(x=>x.moo!=moo);
+  out.rows.push({moo,male:Math.round(ma),female:Math.round(fe),hh:hh===undefined||isNaN(hh)?undefined:Math.round(hh)});
+ }
+ S.v.forEach(v=>{if(!seen[v.moo])out.warn.push('หมู่ '+v.moo+' ไม่มีในไฟล์ จึงคงข้อมูลเดิมไว้')});
+ if(!out.rows.length)out.err='ไม่พบแถวข้อมูลหมู่ 1-14 ในไฟล์';
+ out.rows.sort((a,b)=>a.moo-b.moo);return out;
+}
+function impRender(){
+ const R=S.imp,el=$('iOut');$('iErr').textContent=R.err||'';
+ if(R.err){el.innerHTML='';$('iGo').disabled=true;return}
+ const ch=R.rows.filter(r=>r.changed).length;
+ el.innerHTML=`<p style="margin:4px 0"><b>พบ ${R.rows.length} หมู่ เปลี่ยนแปลง ${ch} หมู่</b></p><table><tr><th>หมู่</th><th>บ้าน</th><th>ชาย (เดิม → ใหม่)</th><th>หญิง (เดิม → ใหม่)</th><th>ครัวเรือน (เดิม → ใหม่)</th></tr>${R.rows.map(r=>{const v=r.v,d=(a,b)=>a==b?fmt(b):`<b style="color:var(--river)">${fmt(a)} → ${fmt(b)}</b>`;return`<tr><td>${r.moo}</td><td>${esc(v.name)}</td><td>${d(v.male,r.male)}</td><td>${d(v.female,r.female)}</td><td>${r.hh===undefined?'คงเดิม':d(v.households,r.hh)}</td></tr>`}).join('')}</table>${R.warn.length?'<div class="warn">'+R.warn.map(esc).join('<br>')+'</div>':''}`;
+ $('iGo').disabled=!ch&&!$('iYear').value.trim();
+}
+async function impFile(f){
+ S.imp={rows:[],warn:[],err:''};
+ if(!f)return;
+ if(typeof XLSX==='undefined'){S.imp.err='โหลดตัวอ่านไฟล์ Excel ไม่สำเร็จ (ต้องออนไลน์)';return impRender()}
+ try{
+  const wb=XLSX.read(await f.arrayBuffer(),{type:'array'}),aoa=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:''});
+  S.imp=parseSheet(aoa);
+  S.imp.rows.forEach(r=>{r.v=S.v.find(v=>v.moo==r.moo);r.changed=r.male!=(+r.v.male||0)||r.female!=(+r.v.female||0)||(r.hh!==undefined&&r.hh!=(+r.v.households||0))});
+ }catch(e){S.imp={rows:[],warn:[],err:'อ่านไฟล์ไม่ได้: '+e.message}}
+ impRender();
+}
+async function impGo(){
+ const yr=$('iYear').value.trim();
+ if(!/^25\d\d$/.test(yr)){$('iErr').textContent='กรุณาระบุปี พ.ศ. 4 หลัก เช่น 2568';return}
+ const src=$('iSrc').value.trim()||'นำเข้าจากไฟล์ Excel',rows=S.imp.rows.map(r=>({moo:r.moo,fields:r.changed?{male:r.male,female:r.female,...(r.hh!==undefined?{households:r.hh}:{}),year:yr,source:src,flag:''}:{year:yr,source:src}}));
+ $('iGo').disabled=true;
+ const r=await api({action:'saveVillages',token:S.token,rows});
+ if(r.error){$('iErr').textContent=r.error;$('iGo').disabled=false;return}
+ const n=S.imp.rows.filter(x=>x.changed).length;
+ $('dImport').close();await load();alert('นำเข้าสำเร็จ: อัปเดตข้อมูล '+rows.length+' หมู่ (เปลี่ยนตัวเลข '+n+' หมู่) ปีข้อมูล พ.ศ. '+yr);
+}
+function impTemplate(){
+ if(typeof XLSX==='undefined')return alert('โหลดตัวอ่านไฟล์ Excel ไม่สำเร็จ (ต้องออนไลน์)');
+ const ws=XLSX.utils.aoa_to_sheet([['หมู่','ชื่อบ้าน (ไม่ใช้นำเข้า)','ชาย','หญิง','ครัวเรือน'],...S.v.map(v=>[v.moo,'บ้าน'+v.name,v.male,v.female,v.households])]);
+ ws['!cols']=[{wch:6},{wch:26},{wch:10},{wch:10},{wch:12}];
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'ประชากร');XLSX.writeFile(wb,'ตัวอย่างนำเข้าประชากร.xlsx');
+}
+
+// ===== ตำแหน่งของฉัน (GPS) =====
+const GPS={watch:null,dot:null,ring:null,first:true};
+function gpsHtml(lat,lng,acc){
+ const pt=turf.point([lng,lat]),inn=S.v.filter(v=>v.boundary&&turf.booleanPointInPolygon(pt,feat(v.boundary)));
+ const nm=v=>`<a href="#" onclick="select(${v.moo});return false">หมู่ ${v.moo} บ้าน${esc(v.name)}</a>`;
+ let h='<b>ตำแหน่งของคุณ</b><br>';
+ if(inn.length){h+='<span style="font-size:15px">อยู่ใน '+inn.map(nm).join(' / ')+'</span><br>ตำบลท่าวังทอง'}
+ else{
+  let best=null;S.v.forEach(v=>{if(!v.boundary)return;const d=turf.pointToLineDistance(pt,turf.polygonToLine(feat(v.boundary)),{units:'kilometers'});if(!best||d<best.d)best={v,d}});
+  const inH=S.hull&&turf.booleanPointInPolygon(pt,S.hull);
+  h+='<b style="color:#a85a00">'+(inH?'อยู่ในช่องว่างระหว่างหมู่':'อยู่นอกเขตตำบลท่าวังทอง')+'</b>'+(best?'<br>หมู่ที่ใกล้ที่สุด: '+nm(best.v)+' ห่าง '+(best.d<1?fmt(best.d*1000)+' ม.':fmt(best.d,2)+' กม.'):'');
+ }
+ try{
+  if(acc>5){const c=turf.circle([lng,lat],acc,{units:'meters',steps:24}),near=S.v.filter(v=>v.boundary&&!inn.includes(v)&&turf.booleanIntersects(c,feat(v.boundary)));
+   if(near.length)h+='<br><span style="color:#a85a00">ใกล้ขอบเขตของ '+near.map(v=>'หมู่ '+v.moo).join(', ')+' (GPS คลาดเคลื่อนได้)</span>'}
+ }catch(e){}
+ h+='<br><small>ความแม่นยำ GPS ±'+fmt(acc)+' เมตร'+(acc>100?' (ต่ำ ลองไปที่โล่งแจ้ง)':'')+'<br>พิกัด '+lat.toFixed(5)+', '+lng.toFixed(5)+'</small>';
+ return h;
+}
+function gpsUpdate(pos){
+ const{latitude:lat,longitude:lng,accuracy:acc}=pos.coords,ll=[lat,lng];
+ if(!GPS.dot){
+  GPS.ring=L.circle(ll,{radius:acc,color:'#1a73e8',weight:1,fillOpacity:.12,interactive:false}).addTo(map);
+  GPS.dot=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="dot"></div>',iconSize:[18,18],iconAnchor:[9,9]}),zIndexOffset:900}).addTo(map).bindPopup('',{autoPan:false,maxWidth:260});
+ }else{GPS.dot.setLatLng(ll);GPS.ring.setLatLng(ll).setRadius(acc)}
+ GPS.dot.setPopupContent(gpsHtml(lat,lng,acc));
+ if(GPS.first){GPS.first=false;map.setView(ll,Math.max(map.getZoom(),16));GPS.dot.openPopup()}
+}
+function gpsStop(){
+ if(GPS.watch!==null)navigator.geolocation.clearWatch(GPS.watch);
+ GPS.watch=null;GPS.first=true;[GPS.dot,GPS.ring].forEach(x=>x&&x.remove());GPS.dot=GPS.ring=null;$('gps').classList.remove('on');
+}
+function gpsToggle(){
+ if(GPS.watch!==null){gpsStop();return}
+ if(!navigator.geolocation)return alert('เครื่องนี้ไม่รองรับการระบุตำแหน่ง');
+ $('gps').classList.add('on');GPS.first=true;
+ GPS.watch=navigator.geolocation.watchPosition(gpsUpdate,e=>{
+  gpsStop();alert(e.code==1?'ไม่ได้รับอนุญาตให้ใช้ตำแหน่ง กรุณาอนุญาตในเบราว์เซอร์ หรือในการตั้งค่าตำแหน่ง (Location) ของเครื่อง แล้วลองอีกครั้ง':e.code==2?'หาตำแหน่งไม่ได้ ลองเปิด GPS หรือไปที่โล่งแจ้ง':'หาตำแหน่งนานเกินไป ลองใหม่อีกครั้ง');
+ },{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+}
+
 // ===== ตั้งค่าสีแผนที่ (ผู้ดูแล) =====
 function colorsRender(){
  $('cRows').innerHTML=Object.keys(M).map(k=>`<div class="crow"><b>${M[k].t}</b><div class="sw">${PRESET.map(([n,c])=>`<button data-k="${k}" data-c="${c}" title="${n}" aria-label="${n}" class="${S.cd[k]==c?'on':''}" style="background:${c}"></button>`).join('')}<input type="color" data-k="${k}" value="${S.cd[k]}" aria-label="เลือกสีเอง"></div><div class="rp">${makeRamp(S.cd[k]).map(c=>`<i style="background:${c}"></i>`).join('')}</div></div>`).join('');
@@ -607,6 +725,9 @@ $('vpT').onclick=()=>{const o=$('vpB').hidden;$('vpB').hidden=!o;$('vpT').setAtt
 document.querySelectorAll('input[name=vm]').forEach(r=>r.onchange=()=>{S.view.mode=r.value;S.preSat=null;savePrefs();applyView()});
 $('vOp').oninput=e=>{S.view.op=e.target.value/100;savePrefs();applyView()};
 [['vVil','vil'],['vLbl','lbl'],['vOut','out'],['vPl','pl']].forEach(([i,k])=>$(i).onchange=e=>{S.view[k]=e.target.checked;savePrefs();applyView()});
+$('gps').onclick=gpsToggle;
+$('bImp').onclick=()=>{S.imp={rows:[],warn:[],err:''};$('iFile').value='';$('iYear').value='';$('iSrc').value='';$('iOut').innerHTML='';$('iErr').textContent='';$('iGo').disabled=true;$('dImport').showModal()};
+$('iFile').onchange=e=>impFile(e.target.files[0]);$('iYear').oninput=()=>{if(S.imp&&S.imp.rows.length)$('iGo').disabled=false};$('iGo').onclick=impGo;$('iTpl').onclick=impTemplate;
 $('bColors').onclick=colorsOpen;$('cSave').onclick=colorsSave;$('cReset').onclick=()=>{S.cd={...DEFC};colorsRender()};
 let dip=null;
 const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
