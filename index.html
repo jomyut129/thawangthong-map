@@ -60,6 +60,17 @@ dialog::backdrop{background:#0006}
 .pin{width:28px;height:28px;border-radius:50%;background:#fff;border:2px solid #0b2e3d;display:flex;align-items:center;justify-content:center;font-size:15px;box-shadow:0 1px 4px #0007}
 .tabs button{font-size:14px}
 .plist{list-style:none;margin:8px 0;padding:0}.plist li{display:flex;gap:8px;align-items:center;padding:6px 4px;border-bottom:1px solid var(--line);cursor:pointer}.plist li:hover{background:#eaf3f6}.plist small{color:var(--mute);margin-left:auto}
+#vp{position:absolute;top:10px;left:56px;z-index:600;max-width:calc(100% - 70px)}
+#vp>button{background:#fff;box-shadow:0 1px 4px #0004}
+#vpB{background:#fff;border-radius:8px;padding:10px 12px;margin-top:6px;box-shadow:0 2px 8px #0004;max-height:calc(100% - 60px);overflow:auto;font-size:14px;width:250px}
+#vpB label{display:flex;gap:6px;align-items:center;margin:3px 0;color:var(--ink);font-size:14px}#vpB label input{width:auto}
+#vpB b{display:block;margin-top:8px}#vpB b:first-child{margin-top:0}#vpB small{display:block;color:var(--mute);margin-top:6px}
+#map.nolbl .lbl{display:none}
+body.gray .leaflet-tile-pane{filter:grayscale(1)}
+body.printing #vp{display:none!important}body.present #vp{display:none}
+.crow{padding:8px 0;border-bottom:1px solid var(--line)}.sw{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.sw button{width:28px;height:28px;padding:0;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}.sw button.on{box-shadow:0 0 0 3px var(--ink)}
+.sw input[type=color]{width:44px;height:30px;padding:0}.rp{display:flex;height:16px;width:220px;border:1px solid #0003}.rp i{flex:1}
 .chart text{font-size:11px;fill:var(--ink)}
 #printHead,#printFoot,#northArrow{display:none}
 body.present #side,body.present header,body.present #banner{display:none}
@@ -86,6 +97,7 @@ body.printing #printTable{break-before:page}
  <button id="bPresent">โหมดพรีเซ็น</button>
  <button id="bPrint">พิมพ์แผนที่</button>
  <button id="bExport">ส่งออกแนวเขต</button>
+ <button id="bColors" class="adm-only">ตั้งค่าสีแผนที่</button>
  <button id="bUsers" class="adm-only">จัดการผู้ใช้</button>
  <button id="bPw" class="staff">เปลี่ยนรหัสผ่านของฉัน</button>
  <button id="bLogin">เจ้าหน้าที่เข้าสู่ระบบ</button>
@@ -132,6 +144,19 @@ body.printing #printTable{break-before:page}
  </section>
  <section id="mapWrap">
   <div id="map"></div>
+  <div id="vp"><button id="vpT" aria-expanded="false">⚙ การแสดงผล</button><div id="vpB" hidden>
+   <b>แสดงแนวเขตหมู่บ้านแบบ</b>
+   <label><input type="radio" name="vm" value="sel"> ระบายเฉพาะหมู่ที่เลือก</label>
+   <label><input type="radio" name="vm" value="line"> เส้นขอบอย่างเดียว</label>
+   <label><input type="radio" name="vm" value="color"> ระบายสีตามข้อมูล</label>
+   <label for="vOp" style="display:block">ความเข้มของสี <span id="vOpV"></span></label><input type="range" id="vOp" min="10" max="90" step="5" style="padding:0">
+   <b>เปิด/ปิดชั้นข้อมูล</b>
+   <label><input type="checkbox" id="vVil"> แนวเขตหมู่บ้าน</label>
+   <label><input type="checkbox" id="vLbl"> ป้ายชื่อหมู่</label>
+   <label><input type="checkbox" id="vOut"> เส้นเขตตำบล</label>
+   <label><input type="checkbox" id="vPl"> หมุดสถานที่สำคัญ</label>
+   <small>เมื่อสลับเป็นภาพดาวเทียม แอพจะเปลี่ยนเป็นเส้นขอบอย่างเดียวให้เอง</small>
+  </div></div>
   <div id="legend"></div>
   <div id="northArrow">N<br>▲</div>
   <div id="bar"><b id="barT"></b><button class="pri" id="bSaveB">บันทึกแนวเขต</button><button id="bRedraw">วาดใหม่</button><button id="bCancelB">ยกเลิก</button></div>
@@ -150,10 +175,19 @@ body.printing #printTable{break-before:page}
  <div class="row"><div><label>ขนาดกระดาษ</label><select id="pSize"><option>A4</option><option>A3</option></select></div>
  <div><label>แนวกระดาษ</label><select id="pOri"><option value="landscape">แนวนอน</option><option value="portrait">แนวตั้ง</option></select></div></div>
  <label>เนื้อหา</label><select id="pScope"><option value="all">แผนที่ทั้งตำบล (14 หมู่)</option><option value="sel">เฉพาะหมู่ที่เลือก</option><option value="pin">หมู่ที่เลือกพร้อมหมุดพิกัดที่ค้นหา</option></select>
+ <div class="row"><div><label for="pMode">การแสดงแนวเขต</label><select id="pMode"><option value="color">ระบายสีตามข้อมูล</option><option value="line">เส้นขอบอย่างเดียว</option><option value="sel">ระบายเฉพาะหมู่ที่เลือก</option></select></div><div><label for="pMetric">ข้อมูลที่ใช้ระบายสี</label><select id="pMetric"></select></div></div>
+ <label for="pOp" style="display:block">ความเข้มของสี <span id="pOpV"></span></label><input type="range" id="pOp" min="10" max="90" step="5" style="padding:0">
+ <label><input type="checkbox" id="pLbl" style="width:auto"> แสดงป้ายชื่อหมู่</label>
+ <label><input type="checkbox" id="pGray" style="width:auto"> พิมพ์ขาวดำ (สำหรับเครื่องพิมพ์หรือถ่ายเอกสารที่ไม่มีสี)</label>
+ <p style="font-size:13px;color:var(--mute);margin:4px 0">โหมด "ระบายเฉพาะหมู่ที่เลือก" ต้องกดเลือกหมู่บนแผนที่ก่อนพิมพ์</p>
  <label><input type="checkbox" id="pTbl" checked style="width:auto"> แนบตารางข้อมูลประชากรต่อท้าย</label>
  <p class="warn">ต้องต่ออินเทอร์เน็ตตอนพิมพ์เพื่อโหลดภาพแผนที่ จะพิมพ์ออกเครื่องหรือบันทึกเป็น PDF ก็ได้</p>
  <div class="row"><button class="pri" id="pGo">พิมพ์</button><button data-close>ปิด</button></div></dialog>
 
+<dialog id="dColors" style="max-width:min(560px,94vw)"><h2>ตั้งค่าสีแผนที่ (ใช้กับทุกคน)</h2>
+ <p style="margin:0 0 4px;color:var(--mute);font-size:13px">แต่ละข้อมูลมีสีประจำตัว ค่ามากจะเข้ม ค่าน้อยจะอ่อน เลือกสีสำเร็จรูป หรือกดช่องสีเพื่อเลือกสีเอง</p>
+ <div id="cRows" style="max-height:52vh;overflow:auto"></div><p id="cErr" style="color:var(--bad);margin:6px 0"></p>
+ <div class="row"><button class="pri" id="cSave">บันทึกสี</button><button id="cReset">คืนค่าเริ่มต้น</button><button data-close>ปิด</button></div></dialog>
 <dialog id="dHist"><h2>ประวัติการแก้ไข</h2><div id="histOut" style="max-height:50vh;overflow:auto"></div><div class="row"><button data-close>ปิด</button></div></dialog>
 
 <dialog id="dUsers" style="max-width:min(640px,94vw)"><h2>จัดการผู้ใช้</h2><div id="uList" style="max-height:34vh;overflow:auto"></div>
@@ -178,26 +212,32 @@ body.printing #printTable{break-before:page}
 const CFG={API:"https://script.google.com/macros/s/AKfycbyHjWWAAuTuNf1-Wv-BY6emiBBD8vHLDKJE0O2h4ekjVUBJBM-jv2y9jUIj-xBiEzU/exec"};
 const NEIGH={"เหนือ":"ต.บ้านต๋อม, ต.ดงเจน (อ.ภูกามยาว)","ใต้":"ต.เวียง, ต.แม่ต๋ำ, ต.ดอกคำใต้ (อ.ดอกคำใต้)","ตะวันออก":"ต.สว่างอารมณ์ (อ.ดอกคำใต้)","ตะวันตก":"ต.บ้านต๋อม"};
 const PT={'โรงเรียน':'🏫','วัด':'🛕','สถานพยาบาล (รพ.สต.)':'🏥','หน่วยงานราชการ':'🏛️','ตลาด/ร้านค้า':'🛒','แหล่งน้ำ':'💧','ศูนย์ชุมชน/เรียนรู้':'🏘️','อื่นๆ':'📍'};
-const COL=['#e4f2ea','#b8ddc5','#82c298','#43a06b','#1b6a43'];
+const DEFC={pop:'#6a3d9a',hh:'#d9730d',den:'#c2185b',area:'#1f5fa8'};
+const PRESET=[['ม่วง','#6a3d9a'],['น้ำเงิน','#1f5fa8'],['เขียว','#2e7d4f'],['ส้ม','#d9730d'],['แดง','#c0392b'],['เทา','#5f6b73']];
+const GRAY=['#f0f0f0','#cfcfcf','#a6a6a6','#777777','#454545'];
+const baseColor=m=>/^#[0-9a-f]{6}$/i.test(S.cfg['color_'+m]||'')?S.cfg['color_'+m]:DEFC[m];
+function makeRamp(hx){const c=[1,3,5].map(i=>parseInt(hx.substr(i,2),16));return[.2,.4,.6,.8,1].map((k,i)=>{let m=c.map(x=>255-(255-x)*k);if(i==4)m=m.map(x=>x*.82);return'#'+m.map(x=>Math.round(x).toString(16).padStart(2,'0')).join('')})}
+const ramp=()=>S.gray?GRAY:makeRamp(baseColor(S.metric));
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=(n,d=0)=>n==null||n===''||isNaN(n)?'–':Number(n).toLocaleString('th-TH',{maximumFractionDigits:d,minimumFractionDigits:d});
 const tot=v=>(+v.male||0)+(+v.female||0);
 const M={pop:{t:'ประชากร (คน)',f:tot,d:0},hh:{t:'ครัวเรือน',f:v=>+v.households||0,d:0},den:{t:'ความหนาแน่น (คน/ตร.กม.)',f:v=>v.area?tot(v)/v.area:0,d:0},area:{t:'พื้นที่ (ตร.กม.)',f:v=>v.area||0,d:2}};
-const S={v:[],places:[],token:'',user:'',sel:null,metric:'pop',poly:{},pin:null,pick:false,edit:null,editing:false,sort:['moo',1]};
+const S={view:{mode:'sel',op:.35,lbl:true,vil:true,out:true,pl:true,sat:false},cfg:{},gray:false,v:[],places:[],token:'',user:'',sel:null,metric:'pop',poly:{},pin:null,pick:false,edit:null,editing:false,sort:['moo',1]};
 let map,grp,outline,pinLayer;
 const feat=g=>({type:'Feature',properties:{},geometry:g});
 
 // ===== เชื่อมต่อข้อมูล (กูเกิลชีทผ่าน Apps Script) =====
-const demo={places:[],hist:[],id:1,users:[{username:'demo',display:'demo',role:'admin'}]};
+const demo={cfg:{},places:[],hist:[],id:1,users:[{username:'demo',display:'demo',role:'admin'}]};
 async function api(body){
  if(!CFG.API) return demoApi(body);
  const r=body?await fetch(CFG.API,{method:'POST',body:JSON.stringify(body)}):await fetch(CFG.API+'?action=data');
  return r.json();
 }
 function demoApi(b){
- if(!b) return {villages:JSON.parse(JSON.stringify(window.SEED.villages)),places:JSON.parse(JSON.stringify(demo.places))};
+ if(!b) return {villages:JSON.parse(JSON.stringify(window.SEED.villages)),places:JSON.parse(JSON.stringify(demo.places)),config:demo.cfg};
  if(b.action=='login') return b.user=='demo'&&b.pass=='demo'?{ok:1,token:'demo',user:'demo',role:'admin'}:{error:'โหมดสาธิตใช้ demo / demo'};
+ if(b.action=='saveConfig'){Object.assign(demo.cfg,b.config);return{ok:1}}
  if(b.action=='savePlace'){const p=b.place;if(p.id){const i=demo.places.findIndex(x=>x.id==p.id);demo.places[i]=p}else{p.id='d'+demo.id++;demo.places.push(p)}return{ok:1}}
  if(b.action=='deletePlace'){demo.places=demo.places.filter(x=>x.id!=b.id);return{ok:1}}
  if(b.action=='changePassword') return b.oldPass=='demo'?{ok:1}:{error:'รหัสผ่านเดิมไม่ถูกต้อง (โหมดสาธิตคือ demo)'};
@@ -211,7 +251,7 @@ function demoApi(b){
  if(b.action=='restore'){const h=demo.hist.find(x=>x.id==b.id);v.boundary=JSON.parse(h.data);return{ok:1}}
 }
 async function load(){
- try{const d=await api();if(d.error)throw new Error(d.error);S.v=d.villages;S.places=d.places||[]}
+ try{const d=await api();if(d.error)throw new Error(d.error);S.v=d.villages;S.places=d.places||[];S.cfg=d.config||{}}
  catch(e){$('banner').style.display='block';$('banner').textContent='โหลดข้อมูลจากกูเกิลชีทไม่สำเร็จ: '+e.message;return}
  S.v.sort((a,b)=>a.moo-b.moo);
  S.v.forEach(v=>{v.area=v.boundary?turf.area(feat(v.boundary))/1e6:0});
@@ -225,21 +265,46 @@ function initMap(){
  const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© ผู้ร่วมจัดทำ OpenStreetMap'}).addTo(map);
  const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'ภาพดาวเทียม © Esri, Maxar, Earthstar Geographics'});
  S.base=osm;S.pg=L.layerGroup().addTo(map);
- L.control.layers({'แผนที่ถนน (OpenStreetMap)':osm,'ภาพดาวเทียม (Esri)':sat},{'สถานที่สำคัญ':S.pg},{position:'topright',collapsed:true}).addTo(map);
- map.on('baselayerchange',e=>{S.base=e.layer});
+ L.control.layers({'แผนที่ถนน (OpenStreetMap)':osm,'ภาพดาวเทียม (Esri)':sat},{},{position:'topright',collapsed:true}).addTo(map);
+ S.sat=sat;map.on('baselayerchange',e=>{S.base=e.layer;const s=e.layer===sat;S.view.sat=s;if(s){if(S.view.mode!='line'){S.preSat=S.view.mode;S.view.mode='line'}}else{if(S.preSat&&S.view.mode=='line')S.view.mode=S.preSat;S.preSat=null}applyView()});
  L.control.scale({imperial:false}).addTo(map);
  grp=L.featureGroup().addTo(map);
  map.on('click',e=>{if(S.pickPlace){S.pickPlace=false;plSet(e.latlng.lat,e.latlng.lng);return}if(S.pick){S.pick=false;$('coord').value=e.latlng.lat.toFixed(6)+', '+e.latlng.lng.toFixed(6);locate(e.latlng.lat,e.latlng.lng)}});
 }
 function breaks(){const a=S.v.map(M[S.metric].f);return[Math.min(...a),Math.max(...a)]}
 function cls(v){const[lo,hi]=breaks();return hi==lo?0:Math.min(4,Math.floor((M[S.metric].f(v)-lo)/(hi-lo)*5))}
-const style=v=>({color:'#26414e',weight:1.5,fillColor:COL[cls(v)],fillOpacity:.72});
+function vstyle(v){
+ const V=S.view,pres=document.body.classList.contains('present'),mode=pres?'color':V.mode,op=pres?Math.max(V.op,.55):V.op;
+ const on=mode=='color'||(mode=='sel'&&v.moo==S.sel);
+ return{color:V.sat&&!S.gray?'#ffffff':'#26414e',weight:V.sat?2:1.5,fillColor:ramp()[cls(v)],fillOpacity:on?op:0};
+}
+const style=vstyle;
+function restyle(){
+ S.v.forEach(v=>{const l=S.poly[v.moo];if(!l)return;let s=vstyle(v);if(v.moo==S.sel)s=Object.assign(s,{weight:4,color:'#e08a00'});l.setStyle(s);if(v.moo==S.sel)l.bringToFront()});
+ if(outline)outline.setStyle({color:S.view.sat&&!S.gray?'#ffeb3b':'#0b2e3d'});
+}
+function applyView(){
+ const V=S.view;if(!map||!grp)return;
+ $('map').classList.toggle('nolbl',!V.lbl);document.body.classList.toggle('gray',!!S.gray);
+ V.vil?grp.addTo(map):map.removeLayer(grp);
+ if(outline)V.out?outline.addTo(map):map.removeLayer(outline);
+ V.pl?S.pg.addTo(map):map.removeLayer(S.pg);
+ restyle();drawLegend();syncPanel();
+}
+const PK='twt_view';
+function loadPrefs(){try{Object.assign(S.view,JSON.parse(localStorage.getItem(PK)||'{}'))}catch(e){}}
+function savePrefs(){try{const V=S.view;localStorage.setItem(PK,JSON.stringify({mode:S.preSat||V.mode,op:V.op,lbl:V.lbl,vil:V.vil,out:V.out,pl:V.pl}))}catch(e){}}
+function syncPanel(){
+ const V=S.view;document.querySelectorAll('input[name=vm]').forEach(r=>r.checked=r.value==V.mode);
+ $('vOp').value=Math.round(V.op*100);$('vOpV').textContent=Math.round(V.op*100)+'%';
+ $('vVil').checked=V.vil;$('vLbl').checked=V.lbl;$('vOut').checked=V.out;$('vPl').checked=V.pl;
+}
 const label=v=>'ม.'+v.moo+(document.body.classList.contains('present')?'<br>'+fmt(M[S.metric].f(v),M[S.metric].d):'');
 function drawMap(){
  grp.clearLayers();S.poly={};
  S.v.forEach(v=>{if(!v.boundary)return;
   const l=L.geoJSON(feat(v.boundary)).getLayers()[0];
-  l.setStyle(style(v));l.on('click',()=>{if(!S.pick&&!S.pickPlace&&!S.editing)select(v.moo)});
+  l.setStyle(vstyle(v));l.on('click',()=>{if(!S.pick&&!S.pickPlace&&!S.editing)select(v.moo)});
   l.bindTooltip(label(v),{permanent:true,direction:'center',className:'lbl'});l.addTo(grp);S.poly[v.moo]=l});
  try{
   let u=null;S.v.forEach(v=>{if(!v.boundary)return;const f=turf.buffer(feat(v.boundary),.03,{units:'kilometers'});u=u?turf.union(u,f):f});
@@ -250,15 +315,15 @@ function drawMap(){
   outline=L.geoJSON(S.hull,{style:{color:'#0b2e3d',weight:4,fill:false,interactive:false}}).addTo(map);
  }catch(e){console.warn('สร้างเขตตำบลไม่สำเร็จ',e)}
  if(!S.fitted&&grp.getLayers().length){map.fitBounds(grp.getBounds());S.fitted=1}
- drawLegend();
+ applyView();
 }
 function drawLegend(){
- const[lo,hi]=breaks(),m=M[S.metric];
- $('legend').innerHTML='<b>'+m.t+'</b>'+COL.map((c,i)=>'<div><i style="background:'+c+'"></i>'+fmt(lo+(hi-lo)*i/5,m.d)+' – '+fmt(lo+(hi-lo)*(i+1)/5,m.d)+'</div>').join('')+'<div><span style="display:inline-block;width:16px;border-top:4px solid #0b2e3d;margin-right:6px;vertical-align:3px"></span>เขตตำบล</div>';
+ const[lo,hi]=breaks(),m=M[S.metric],cl=ramp(),ln='<div><span style="display:inline-block;width:16px;border-top:4px solid #0b2e3d;margin-right:6px;vertical-align:3px"></span>เขตตำบล</div>';
+ $('legend').innerHTML=(S.view.mode=='line'&&!document.body.classList.contains('present')?'':'<b>'+m.t+'</b>'+cl.map((c,i)=>'<div><i style="background:'+c+'"></i>'+fmt(lo+(hi-lo)*i/5,m.d)+' – '+fmt(lo+(hi-lo)*(i+1)/5,m.d)+'</div>').join(''))+ln;
 }
 function select(moo){
- S.sel=moo;Object.entries(S.poly).forEach(([k,l])=>l.setStyle(k==moo?{weight:4,color:'#e08a00'}:{weight:1.5,color:'#26414e'}));
- if(S.poly[moo]){S.poly[moo].bringToFront();map.fitBounds(S.poly[moo].getBounds(),{maxZoom:15,padding:[30,30]})}
+ S.sel=moo;restyle();
+ if(S.poly[moo]){map.fitBounds(S.poly[moo].getBounds(),{maxZoom:15,padding:[30,30]})}
  tab('info');renderInfo();
 }
 
@@ -337,7 +402,7 @@ function renderTable(){
  $('tbl').querySelectorAll('th').forEach(h=>h.onclick=()=>{S.sort=[h.dataset.k,S.sort[0]==h.dataset.k?-S.sort[1]:1];renderTable()});
  $('tbl').querySelectorAll('tbody tr').forEach(r=>r.onclick=()=>select(+r.dataset.m));
  const mx=Math.max(...S.v.map(m.f),1);
- $('chart').innerHTML=`<svg class="chart" viewBox="0 0 360 ${S.v.length*20+4}" width="100%" role="img" aria-label="กราฟ${m.t}">${S.v.map((v,i)=>`<text x="0" y="${i*20+14}">ม.${v.moo}</text><rect x="34" y="${i*20+3}" width="${Math.max(1,m.f(v)/mx*250)}" height="14" fill="${COL[cls(v)]}" stroke="#26414e" stroke-width=".6"/><text x="${38+m.f(v)/mx*250}" y="${i*20+14}">${fmt(m.f(v),m.d)}</text>`).join('')}</svg>`;
+ $('chart').innerHTML=`<svg class="chart" viewBox="0 0 360 ${S.v.length*20+4}" width="100%" role="img" aria-label="กราฟ${m.t}">${S.v.map((v,i)=>`<text x="0" y="${i*20+14}">ม.${v.moo}</text><rect x="34" y="${i*20+3}" width="${Math.max(1,m.f(v)/mx*250)}" height="14" fill="${ramp()[cls(v)]}" stroke="#26414e" stroke-width=".6"/><text x="${38+m.f(v)/mx*250}" y="${i*20+14}">${fmt(m.f(v),m.d)}</text>`).join('')}</svg>`;
 }
 
 // ===== เจ้าหน้าที่: เข้าสู่ระบบ แก้แนวเขต ประวัติ =====
@@ -376,6 +441,20 @@ async function history(moo){
  $('histOut').innerHTML=h.length?'<table>'+h.map(x=>`<tr><td>${new Date(x.time).toLocaleString('th-TH')}</td><td>${esc(x.user)}</td><td>${esc(x.type)}</td><td>${x.type=='แนวเขต'?`<button data-r="${x.id}">ย้อนกลับ</button>`:''}</td></tr>`).join('')+'</table><p style="font-size:13px;color:var(--mute)">ย้อนกลับ = ใช้แนวเขตฉบับเก่าก่อนการแก้ครั้งนั้น</p>':'<p>ยังไม่มีประวัติ</p>';
  $('histOut').querySelectorAll('[data-r]').forEach(b=>b.onclick=async()=>{const q=await api({action:'restore',token:S.token,moo,id:b.dataset.r});if(q.error)return alert(q.error);$('dHist').close();await load();select(moo)});
  $('dHist').showModal();
+}
+
+// ===== ตั้งค่าสีแผนที่ (ผู้ดูแล) =====
+function colorsRender(){
+ $('cRows').innerHTML=Object.keys(M).map(k=>`<div class="crow"><b>${M[k].t}</b><div class="sw">${PRESET.map(([n,c])=>`<button data-k="${k}" data-c="${c}" title="${n}" aria-label="${n}" class="${S.cd[k]==c?'on':''}" style="background:${c}"></button>`).join('')}<input type="color" data-k="${k}" value="${S.cd[k]}" aria-label="เลือกสีเอง"></div><div class="rp">${makeRamp(S.cd[k]).map(c=>`<i style="background:${c}"></i>`).join('')}</div></div>`).join('');
+ $('cRows').querySelectorAll('button[data-c]').forEach(b=>b.onclick=()=>{S.cd[b.dataset.k]=b.dataset.c;colorsRender()});
+ $('cRows').querySelectorAll('input[type=color]').forEach(i=>i.onchange=()=>{S.cd[i.dataset.k]=i.value;colorsRender()});
+}
+function colorsOpen(){S.cd={};Object.keys(M).forEach(k=>S.cd[k]=baseColor(k));colorsRender();$('cErr').textContent='';$('dColors').showModal()}
+async function colorsSave(){
+ const cfg={};Object.keys(S.cd).forEach(k=>cfg['color_'+k]=S.cd[k]);
+ const r=await api({action:'saveConfig',token:S.token,config:cfg});
+ if(r.error){$('cErr').textContent=r.error;return}
+ Object.assign(S.cfg,cfg);$('dColors').close();applyView();renderTable();
 }
 
 // ===== จัดการผู้ใช้ และเปลี่ยนรหัสผ่าน =====
@@ -454,10 +533,13 @@ function doPrint(){
  let st=$('pageStyle');if(!st){st=document.createElement('style');st.id='pageStyle';document.head.appendChild(st)}
  st.textContent=`@page{size:${size} ${ori};margin:10mm}`;
  const root=document.documentElement.style;const px=mm=>Math.floor(mm*96/25.4)+'px';root.setProperty('--pw',px(w-22));root.setProperty('--ph',px(h-22-(ori=='landscape'?40:60)));
+ S.bk={view:{...S.view},metric:S.metric};
+ S.view.mode=$('pMode').value;S.view.op=$('pOp').value/100;S.view.lbl=$('pLbl').checked;S.view.vil=true;S.view.out=true;S.metric=$('pMetric').value;S.gray=$('pGray').checked;applyView();
  const v=S.v.find(x=>x.moo==S.sel);
  $('printSub').textContent='พิมพ์เมื่อ '+new Date().toLocaleDateString('th-TH',{dateStyle:'long'})+(sc!='all'&&v?' · หมู่ '+v.moo+' บ้าน'+v.name:'');
  const m=M[S.metric];
- $('printFoot').innerHTML=`<div style="display:flex;gap:16px;flex-wrap:wrap"><div><b>${m.t}</b> ${COL.map((c,i)=>{const[lo,hi]=breaks();return`<span style="display:inline-block;background:${c};border:1px solid #0003;padding:0 6px">${fmt(lo+(hi-lo)*i/5,m.d)}–${fmt(lo+(hi-lo)*(i+1)/5,m.d)}</span>`}).join(' ')}</div><div>เส้นหนา = เขตตำบล</div>${S.places.length?'<div>สัญลักษณ์: '+[...new Set(S.places.map(p=>p.type))].map(t=>(PT[t]||'📍')+' '+esc(t)).join(' · ')+'</div>':''}</div><div>แหล่งข้อมูล: ข้อมูลทะเบียนราษฎร์ พ.ศ. ${esc(S.v[0]?.year||'–')} แนวเขตจากไฟล์ของเทศบาลตำบลท่าวังทอง แผนที่พื้นฐาน © ผู้ร่วมจัดทำ OpenStreetMap</div>`;
+ $('printFoot').innerHTML=`<div style="display:flex;gap:16px;flex-wrap:wrap"><div><b>${m.t}</b> ${ramp().map((c,i)=>{const[lo,hi]=breaks();return`<span style="display:inline-block;background:${c};border:1px solid #0003;padding:0 6px">${fmt(lo+(hi-lo)*i/5,m.d)}–${fmt(lo+(hi-lo)*(i+1)/5,m.d)}</span>`}).join(' ')}</div><div>เส้นหนา = เขตตำบล</div>${S.places.length?'<div>สัญลักษณ์: '+[...new Set(S.places.map(p=>p.type))].map(t=>(PT[t]||'📍')+' '+esc(t)).join(' · ')+'</div>':''}</div><div>แหล่งข้อมูล: ข้อมูลทะเบียนราษฎร์ พ.ศ. ${esc(S.v[0]?.year||'–')} แนวเขตจากไฟล์ของเทศบาลตำบลท่าวังทอง แผนที่พื้นฐาน © ผู้ร่วมจัดทำ OpenStreetMap</div>`;
+ if(S.view.mode=='line')$('printFoot').querySelector('div>div')?.remove();
  const T=S.v.reduce((a,x)=>a+tot(x),0);
  $('printTable')?.remove();
  if($('pTbl').checked){const d=document.createElement('div');d.id='printTable';d.innerHTML='<h2>ข้อมูลประชากรรายหมู่บ้าน</h2><table><tr><th>หมู่</th><th>บ้าน</th><th>ชาย</th><th>หญิง</th><th>รวม</th><th>ครัวเรือน</th><th>ตร.กม.</th></tr>'+S.v.map(x=>`<tr><td>${x.moo}</td><td>${esc(x.name)}</td><td>${fmt(x.male)}</td><td>${fmt(x.female)}</td><td>${fmt(tot(x))}</td><td>${fmt(x.households)}</td><td>${fmt(x.area,2)}</td></tr>`).join('')+`<tr><td colspan="4">รวม</td><td>${fmt(T)}</td><td></td><td></td></tr></table>`+(S.places.length?'<h2 style="margin-top:16px">สถานที่สำคัญ</h2><table><tr><th>ชื่อ</th><th>ประเภท</th><th>หมู่</th><th>หมายเหตุ</th></tr>'+S.places.map(p=>`<tr><td>${esc(p.name)}</td><td>${esc(p.type)}</td><td>${p.moo||'–'}</td><td>${esc(p.note)}</td></tr>`).join('')+'</table>':'');document.body.appendChild(d)}
@@ -468,7 +550,7 @@ function doPrint(){
   S.base.once('load',go);setTimeout(go,5000);
  },300);
 }
-window.addEventListener('afterprint',()=>{document.body.classList.remove('printing');$('printTable')?.remove();setTimeout(()=>map.invalidateSize(),100)});
+window.addEventListener('afterprint',()=>{if(S.bk){S.view=S.bk.view;S.metric=S.bk.metric;S.gray=false;S.bk=null;applyView()}document.body.classList.remove('printing');$('printTable')?.remove();setTimeout(()=>map.invalidateSize(),100)});
 function present(){
  const on=document.body.classList.toggle('present');
  if(on)document.documentElement.requestFullscreen?.().catch(()=>{});else if(document.fullscreenElement)document.exitFullscreen();
@@ -491,11 +573,16 @@ $('bUsers').onclick=()=>{uClear();usersLoad();$('dUsers').showModal()};$('uSave'
 $('bPw').onclick=()=>{['pwOld','pwNew','pwNew2'].forEach(i=>$(i).value='');$('pwErr').textContent='';$('dPw').showModal()};$('pwGo').onclick=pwChange;
 $('plFilter').onchange=renderPlaces;$('plPick').onclick=()=>{S.pickPlace=true;$('plErr').textContent='คลิกตำแหน่งที่ต้องการบนแผนที่'};$('plSave').onclick=plSave;$('plClear').onclick=plClear;$('plDel').onclick=plDelete;
 ['pl_lat','pl_lng'].forEach(i=>$(i).onchange=()=>{const a=parseFloat($('pl_lat').value),b=parseFloat($('pl_lng').value);if(isFinite(a)&&isFinite(b)){plTemp(a,b);map.panTo([a,b])}});
-$('bPrint').onclick=()=>$('dPrint').showModal();$('pGo').onclick=doPrint;
+$('bPrint').onclick=()=>{$('pMetric').innerHTML=Object.entries(M).map(([k,m])=>`<option value="${k}" ${k==S.metric?'selected':''}>${m.t}</option>`).join('');$('pMode').value=S.view.mode;$('pOp').value=Math.round(S.view.op*100);$('pOpV').textContent=$('pOp').value+'%';$('pLbl').checked=S.view.lbl;$('pGray').checked=false;$('dPrint').showModal()};$('pOp').oninput=()=>$('pOpV').textContent=$('pOp').value+'%';$('pGo').onclick=doPrint;
 $('bExport').onclick=exportAs;$('bPresent').onclick=present;
 $('bSaveB').onclick=saveBoundary;$('bCancelB').onclick=cancelEdit;$('bRedraw').onclick=redraw;
 const stl=document.createElement('style');stl.textContent='body:not(.in) .staff,body:not(.adm) .adm-only{display:none!important}';document.head.appendChild(stl);
-initMap();load();
+$('vpT').onclick=()=>{const o=$('vpB').hidden;$('vpB').hidden=!o;$('vpT').setAttribute('aria-expanded',o)};
+document.querySelectorAll('input[name=vm]').forEach(r=>r.onchange=()=>{S.view.mode=r.value;S.preSat=null;savePrefs();applyView()});
+$('vOp').oninput=e=>{S.view.op=e.target.value/100;savePrefs();applyView()};
+[['vVil','vil'],['vLbl','lbl'],['vOut','out'],['vPl','pl']].forEach(([i,k])=>$(i).onchange=e=>{S.view[k]=e.target.checked;savePrefs();applyView()});
+$('bColors').onclick=colorsOpen;$('cSave').onclick=colorsSave;$('cReset').onclick=()=>{S.cd={...DEFC};colorsRender()};
+loadPrefs();initMap();load();
 </script>
 </body>
 </html>
