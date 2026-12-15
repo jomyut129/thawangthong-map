@@ -1,5 +1,5 @@
 // Service worker: ให้แอพเปิดได้แม้ไม่มีอินเทอร์เน็ต (ตัวแอพและไลบรารี) ข้อมูลจากกูเกิลชีทและภาพแผนที่ต้องออนไลน์
-const VER = 'twt-v2';
+const VER = 'twt-v3';
 const SHELL = ['./', 'index.html', 'seed-data.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 const LIBS = [
   'https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css',
