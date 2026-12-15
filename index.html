@@ -263,7 +263,7 @@ body.printing #printTable{break-before:page}
 <script src="seed-data.js"></script>
 <script>
 // ===== ตั้งค่า: วาง URL ของ Web App จาก Apps Script ตรงนี้ (ถ้าเว้นว่าง แอพจะทำงานเป็นโหมดสาธิต) =====
-const CFG={API:"https://script.google.com/macros/s/AKfycbyHjWWAAuTuNf1-Wv-BY6emiBBD8vHLDKJE0O2h4ekjVUBJBM-jv2y9jUIj-xBiEzU/exec"};
+const CFG={API:""};
 const NEIGH={"เหนือ":"ต.บ้านต๋อม, ต.ดงเจน (อ.ภูกามยาว)","ใต้":"ต.เวียง, ต.แม่ต๋ำ, ต.ดอกคำใต้ (อ.ดอกคำใต้)","ตะวันออก":"ต.สว่างอารมณ์ (อ.ดอกคำใต้)","ตะวันตก":"ต.บ้านต๋อม"};
 const PT={'โรงเรียน':'🏫','วัด':'🛕','สถานพยาบาล (รพ.สต.)':'🏥','หน่วยงานราชการ':'🏛️','ตลาด/ร้านค้า':'🛒','แหล่งน้ำ':'💧','ศูนย์ชุมชน/เรียนรู้':'🏘️','อื่นๆ':'📍'};
 const DEFC={pop:'#6a3d9a',hh:'#d9730d',den:'#c2185b',area:'#1f5fa8'};
@@ -332,11 +332,15 @@ function offlineNote(t){$('banner').style.display='block';$('banner').textConten
 // ===== แผนที่ =====
 function initMap(){
  map=L.map('map').setView([19.2,99.93],12);
- const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© ผู้ร่วมจัดทำ OpenStreetMap'}).addTo(map);
+ const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© ผู้ร่วมจัดทำ OpenStreetMap'});
+ const esri=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:19,attribution:'แผนที่ © Esri, HERE, Garmin, OpenStreetMap contributors'});
  const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,maxNativeZoom:18,attribution:'ภาพดาวเทียม © Esri, Maxar, Earthstar Geographics'});
- S.base=osm;S.pg=L.layerGroup().addTo(map);
- L.control.layers({'แผนที่ถนน (OpenStreetMap)':osm,'ภาพดาวเทียม (Esri)':sat},{},{position:'topright',collapsed:true}).addTo(map);
- S.sat=sat;map.on('baselayerchange',e=>{S.base=e.layer;const s=e.layer===sat;S.view.sat=s;if(s){if(S.view.mode!='line'){S.preSat=S.view.mode;S.view.mode='line'}}else{if(S.preSat&&S.view.mode=='line')S.view.mode=S.preSat;S.preSat=null}applyView()});
+ let saved=null;try{saved=localStorage.getItem('twt_base')}catch(e){}
+ const start=saved=='esri'?esri:saved=='sat'?sat:osm;start.addTo(map);S.base=start;
+ if(start===sat){S.view.sat=true;if(S.view.mode!='line'){S.preSat=S.view.mode;S.view.mode='line'}}
+ S.pg=L.layerGroup().addTo(map);
+ L.control.layers({'แผนที่ถนน (OpenStreetMap)':osm,'แผนที่ถนน (Esri) มีชื่อซอยมากกว่า':esri,'ภาพดาวเทียม (Esri)':sat},{},{position:'topright',collapsed:true}).addTo(map);
+ S.sat=sat;map.on('baselayerchange',e=>{S.base=e.layer;const s=e.layer===sat;try{localStorage.setItem('twt_base',s?'sat':e.layer===esri?'esri':'osm')}catch(x){}S.view.sat=s;if(s){if(S.view.mode!='line'){S.preSat=S.view.mode;S.view.mode='line'}}else{if(S.preSat&&S.view.mode=='line')S.view.mode=S.preSat;S.preSat=null}applyView()});
  L.control.scale({imperial:false}).addTo(map);
  grp=L.featureGroup().addTo(map);
  S.sg=L.featureGroup();S.sl=L.layerGroup();S.og=L.featureGroup();S.ol=L.layerGroup();
